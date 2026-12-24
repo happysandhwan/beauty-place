@@ -5,9 +5,8 @@
 export const SALON = {
   name: "Beauty Place", tagline: "Your Nails. Your Canvas.",
   address: null as string | null,
-  phone: null as string | null,
-  /** digits only with country code, e.g. "919876543210" */
-  whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || null) as string | null,
+  /* No phone number lives here on purpose: customers reach the salon on WhatsApp, and the number is read
+     only on the server from WHATSAPP_NUMBER (see lib/server/whatsappConfig.ts). */
   instagram: null as string | null,
   email: null as string | null,
   /** 24h opening hours by weekday (0 = Sunday); null = closed. PLACEHOLDER until confirmed. */

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, ChevronDown, Download, Redo2, RotateCcw, ScanSearch, Undo2, ZoomIn, ZoomOut } from "lucide-react";
@@ -12,6 +12,8 @@ import { useMedia } from "@/lib/hooks";
 import { bridge, stage } from "@/lib/stage";
 import { useNailStore } from "@/store/nailStore";
 import { useStoryStore } from "@/store/storyStore";
+import { useBookingStore } from "@/store/bookingStore";
+import { downloadBlob, renderPreview } from "@/lib/preview";
 import { OptionPanel, TABS, type Tab } from "./OptionPanel";
 import { NailGlyph } from "@/components/ui/NailGlyph";
 
@@ -52,11 +54,13 @@ export function Studio() {
   const up = (e: React.PointerEvent) => { const tap = ptr.current.size === 1 && moved.current < 6; ptr.current.delete(e.pointerId); pinch.current = 0; if (tap) { const f = bridge.pick?.((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1)); if (f) s.select(f as Finger); } };
   const resetCamera = () => { setNear(false); setView("front"); gsap.to(stage.orbit, { theta: 0, phi: 0, zoom: 1, duration: 0.6 }); };
 
-  const download = () => {
-    const shot = bridge.capture?.(1600, 2000); if (!shot) return say("The preview needs WebGL to export");
-    const c = document.createElement("canvas"); c.width = 1600; c.height = 2000; const x = c.getContext("2d")!; x.fillStyle = "#1A0409"; x.fillRect(0, 0, 1600, 2000); x.drawImage(shot, 0, 0);
-    x.fillStyle = "#F4C6CD"; const fam = getComputedStyle(document.querySelector("h1")!).fontFamily; x.font = `800 64px ${fam}`; x.fillText("Beauty Place", 80, 130);
-    c.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "beauty-place-design.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say("Preview downloaded"); }, "image/png");
+  const download = async () => { const b = await renderPreview("image/png", 1600, 2000); if (!b) return say("The preview needs WebGL to export"); downloadBlob(b, "beauty-place-design.png"); say("Preview downloaded"); };
+  // Book This Design: keep the design on this device, take a picture of it for WhatsApp, then pick a time
+  const router = useRouter(), [leaving, setLeaving] = useState(false);
+  const book = async () => {
+    if (leaving) return; setLeaving(true); s.save();
+    const preview = await renderPreview("image/jpeg", 1080, 1350).catch(() => null);
+    useBookingStore.getState().set({ service: "custom", step: 1, preview, previewUrl: null }); router.push("/book");
   };
   const tool = "grid size-11 place-items-center rounded-full transition-colors hover:bg-burgundy/10 disabled:opacity-30 disabled:hover:bg-transparent", I = { size: 19, strokeWidth: 1.5 };
   const Tools = (
@@ -78,7 +82,7 @@ export function Studio() {
     </div>
   );
   const Lines = <dl className="text-[0.95rem]">{lines.map((l) => <div key={l.id} className="flex justify-between gap-4 border-b border-ink/12 py-2"><dt>{l.label}{l.detail && <span className="text-mute"> ({l.detail.toLowerCase()})</span>}</dt><dd className="tabular-nums">{inr(l.amount)}</dd></div>)}</dl>;
-  const Total = <><p className="flex items-baseline justify-between pt-3"><span className="font-semibold">Estimated total</span><span className="text-[1.75rem] font-medium tabular-nums tracking-tight">{inr(total)}</span></p>{PRICES_ARE_PLACEHOLDERS && <p className="mt-1 text-[0.82rem] text-mute">Sample prices for both hands. The salon confirms the final amount.</p>}<Link href="/book" className="btn mt-4 w-full">Book This Design</Link></>;
+  const Total = <><p className="flex items-baseline justify-between pt-3"><span className="font-semibold">Estimated total</span><span className="text-[1.75rem] font-medium tabular-nums tracking-tight">{inr(total)}</span></p>{PRICES_ARE_PLACEHOLDERS && <p className="mt-1 text-[0.82rem] text-mute">Sample prices for both hands. The salon confirms the final amount.</p>}<button onClick={book} disabled={leaving} className="btn mt-4 w-full">Book This Design</button></>;
 
   return (
     <div className="relative h-svh overflow-clip">
@@ -108,7 +112,7 @@ export function Studio() {
           <section aria-label="Customise" className="absolute inset-x-0 bottom-0 z-30 flex h-[52svh] flex-col rounded-t-[1.4rem] bg-ivory shadow-[0_-1px_0_rgba(247,215,219,.12)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <div className="border-b border-ink/10 px-2 pb-1.5 pt-3">{Fingers}</div><div className="px-2 pt-1">{Tabs}</div>
             <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3"><OptionPanel tab={tab} /></div>
-            <div className="flex items-center justify-between gap-3 border-t border-ink/10 px-5 py-2.5"><button onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1.5 text-left"><span className="text-[1.4rem] font-medium tabular-nums tracking-tight">{inr(total)}</span><span className="text-[0.85rem] text-mute">estimate</span><ChevronDown size={16} className="rotate-180" /></button><Link href="/book" className="btn small">Book This Design</Link></div>
+            <div className="flex items-center justify-between gap-3 border-t border-ink/10 px-5 py-2.5"><button onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1.5 text-left"><span className="text-[1.4rem] font-medium tabular-nums tracking-tight">{inr(total)}</span><span className="text-[0.85rem] text-mute">estimate</span><ChevronDown size={16} className="rotate-180" /></button><button onClick={book} disabled={leaving} className="btn small">Book This Design</button></div>
           </section>
           <AnimatePresence>{sheet && <><motion.button aria-label="Close estimate" onClick={() => setSheet(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[55] bg-wine/45" />
             <motion.div role="dialog" aria-label="Estimate" data-lenis-prevent drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} onDragEnd={(_, i) => i.offset.y > 90 && setSheet(false)} initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "tween", duration: 0.42, ease: [0.22, 0.8, 0.2, 1] }} className="absolute inset-x-0 bottom-0 z-[60] max-h-[84svh] overflow-y-auto rounded-t-[1.4rem] bg-ivory px-5 pt-3" style={{ paddingBottom: "calc(1.4rem + env(safe-area-inset-bottom))" }}><i className="mx-auto mb-4 block h-1 w-10 rounded bg-ink/20" /><h2 className="mb-3 text-[2rem]">Your <span className="italic">estimate</span></h2>{Lines}{Total}</motion.div></>}</AnimatePresence>

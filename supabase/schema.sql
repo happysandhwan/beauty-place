@@ -15,3 +15,8 @@ create policy "public can request" on public.appointments for insert to anon wit
 create or replace function public.booked_slots(day date) returns table (slot_time time)
   language sql stable security definer set search_path = '' as $$ select a.slot_time from public.appointments a where a.slot_date = day and a.status <> 'cancelled' $$;
 grant execute on function public.booked_slots(date) to anon;
+
+-- Optional: design previews shared in WhatsApp booking messages. Private bucket; the site's server uploads with the
+-- service role key and shares 30-day signed links. Images contain only the rendered hand, never customer details.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('design-previews', 'design-previews', false, 2500000, array['image/jpeg']) on conflict (id) do nothing;

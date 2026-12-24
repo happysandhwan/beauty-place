@@ -32,5 +32,3 @@ export function slotsFor(date: string): string[] {
 }
 export const niceTime = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`; };
 export const niceDate = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-/** with no number configured, WhatsApp opens its contact picker with the message ready */
-export const whatsappLink = (text: string) => `https://wa.me/${SALON.whatsapp ?? ""}?text=${encodeURIComponent(text)}`;

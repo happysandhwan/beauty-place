@@ -29,6 +29,9 @@ button { cursor: pointer; } button:disabled { cursor: default; }
 .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.85em) / 100% 1px no-repeat; transition: background-size 0.5s var(--ease-silk); }
 .link:hover { background-size: 35% 1px; }
 input, textarea { font: inherit; }
+/* floating WhatsApp button: clear of the home indicator, and lifted above the mobile booking bar while it shows */
+.wa-float { bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem)); }
+@media (max-width: 1023px) { html[data-sticky="1"] .wa-float { bottom: calc(4.9rem + env(safe-area-inset-bottom)); } }
 .field { width: 100%; background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 45%, transparent); padding: 0.7rem 0; font-size: 1.15rem; border-radius: 0; outline: none; } .field:focus { border-color: var(--color-burgundy); box-shadow: 0 1px 0 var(--color-burgundy); }
 .rise { display: block; overflow: clip; overflow-clip-margin: 0.12em; padding-bottom: 0.14em; margin-bottom: -0.14em; } .rise > span { display: block; transform: translateY(112%); } .go .rise > span { transform: none; transition: transform 1.3s var(--ease-silk); } .go .rise.two > span { transition-delay: 0.14s; }
 .late { opacity: 0; } .go .late { opacity: 1; transition: opacity 1.2s 0.7s; }

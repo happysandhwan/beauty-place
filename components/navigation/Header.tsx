@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { NAV, SALON } from "@/data/salonConfig";
+import { NAV } from "@/data/salonConfig";
+import { whatsappHref } from "@/lib/whatsappLinks";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 export function Header() {
   const path = usePathname(), [open, setOpen] = useState(false), [solid, setSolid] = useState(false), studio = path.startsWith("/studio");
@@ -35,7 +37,7 @@ export function Header() {
         {open && (
           <motion.div id="menu" data-lenis-prevent initial={{ clipPath: "inset(0 0 100% 0)" }} animate={{ clipPath: "inset(0 0 0% 0)" }} exit={{ clipPath: "inset(0 0 100% 0)" }} transition={{ duration: 0.55, ease: [0.22, 0.8, 0.2, 1] }} className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-wine pt-28 text-ink lg:hidden" style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}>
             <nav aria-label="Mobile" className="gutter flex flex-col">{NAV.map((n) => <Link key={n.href} href={n.href} className="display py-2.5 text-[2.9rem] aria-[current=page]:italic" aria-current={path === n.href ? "page" : undefined}>{n.label}</Link>)}</nav>
-            <div className="gutter"><Link href="/book" className="btn w-full">Book a visit <span aria-hidden>↗</span></Link>{SALON.phone && <a className="link mt-4" href={`tel:${SALON.phone}`}>{SALON.phone}</a>}</div>
+            <div className="gutter"><Link href="/book" className="btn w-full">Book a visit <span aria-hidden>↗</span></Link><a className="link mt-4 gap-2" href={whatsappHref({ topic: "chat" })} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />Chat on WhatsApp</a></div>
           </motion.div>
         )}
       </AnimatePresence>

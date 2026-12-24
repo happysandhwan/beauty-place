@@ -36,7 +36,7 @@ export function Story() {
   return (
     <div id="story" ref={root} className={go ? "go" : ""}>
       <div id="stage-bg" className="fixed inset-0 z-0 h-lvh" style={{ background: "#1A0409" }} />
-      {!webgl && <img src="/images/signature.webp" alt="A finished manicure with French, rose chrome and crystal nails" className="fixed bottom-0 right-0 z-[1] h-[70lvh] w-full object-contain object-bottom md:h-lvh md:w-2/3" />}
+      {!webgl && <img src="/images/looks/cherry-chrome-waves-on-blush.webp" alt="Cherry red almond nails with silver chrome waves" className="fixed bottom-0 right-0 z-[1] h-[60lvh] w-full object-cover object-right md:h-lvh md:w-2/3" />}
 
       {/* line one is fixed beneath the 3D canvas so the fingers cross in front of it; line two sits above */}
       <span aria-hidden data-hero="behind" className="gutter display fixed inset-x-0 top-[max(5.4rem,12svh)] z-[1] block text-[length:var(--text-hero)] text-burgundy whitespace-nowrap"><span className="rise"><span>Your nails.</span></span></span>

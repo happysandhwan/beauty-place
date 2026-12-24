@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useStoryStore } from "@/store/storyStore";
 import { SmoothScroll } from "./SmoothScroll";
 import { Header } from "@/components/navigation/Header";
+import { WhatsAppFloat } from "@/components/ui/WhatsAppFloat";
 const Experience = dynamic(() => import("@/components/three/Experience"), { ssr: false });
 const hasWebGL = () => { try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; } };
 
@@ -16,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <>
       <a href="#main" className="fixed left-3 top-3 z-[90] -translate-y-24 bg-burgundy px-4 py-3 text-ivory focus:translate-y-0">Skip to content</a>
       <SmoothScroll /><Header />{load && webgl && <Experience />}
-      <main id="main">{children}</main>
+      <main id="main">{children}</main><WhatsAppFloat />
     </>
   );
 }

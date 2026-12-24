@@ -13,7 +13,8 @@ Needs Node 20.9 or newer. Works the same on Windows and Mac.
 ## Before launch: what the salon must supply
 | What | Where |
 | --- | --- |
-| Address, phone, WhatsApp, Instagram, opening hours | `data/salonConfig.ts` |
+| WhatsApp business number (server only) | `WHATSAPP_NUMBER` in `.env.local` or the host settings |
+| Address, Instagram, opening hours | `data/salonConfig.ts` |
 | Real prices, then set `PRICES_ARE_PLACEHOLDERS = false` | `data/pricing.ts` |
 | Service prices and durations | `data/services.ts` |
 | Real reviews, then set `REVIEWS_ARE_SAMPLES = false` | `data/reviews.ts` |
@@ -21,12 +22,22 @@ Needs Node 20.9 or newer. Works the same on Windows and Mac.
 | About page text (artist, hygiene, products, studio) | `components/sections/About.tsx` |
 | Privacy policy review | `app/privacy/page.tsx` |
 
-## Turn on real bookings
-1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
-2. Copy `.env.example` to `.env.local` and fill in the two Supabase values.
-3. Restart. The demo notice disappears, and a booking is confirmed only after the database accepts it. Two people cannot hold the same slot.
+## Bookings on WhatsApp
+Every booking ends in WhatsApp. The customer reviews a prefilled message and sends it themselves; the salon confirms in the chat.
+1. Copy `.env.example` to `.env.local` and set `WHATSAPP_NUMBER` (country code + number, digits only, e.g. `91XXXXXXXXXX`).
+2. Restart. Until it is set, booking pages say WhatsApp is being set up and `/api/whatsapp` shows a friendly notice.
 
-The database code has not been run against a live Supabase project yet, so make a test booking first.
+The number is read only on the server (`lib/server/whatsappConfig.ts`). Pages link to `/api/whatsapp`, which builds the message and redirects to `wa.me`:
+- `GET /api/whatsapp?topic=chat|book|contact` for general enquiries, and `?look=<id>` for a gallery look.
+- `POST /api/whatsapp` (form field `payload`) for a full booking, so personal details never sit in a URL on this site. The server validates the booking and recalculates the price itself.
+
+Do not show the number anywhere on the site, and do not prefix the variable with `NEXT_PUBLIC_`.
+
+### Optional: design preview links
+With `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set and `supabase/schema.sql` run (it creates the private `design-previews` bucket), a picture of the customer's 3D design is uploaded and a 30-day signed link goes into the message. Without them, the booking page offers **Download Design** so the customer can attach the picture in WhatsApp. `/api/preview` has no rate limit, so add one on the host (or a firewall rule) before turning this on.
+
+### Optional: keep a record in Supabase
+With both public Supabase values set, each request sent to WhatsApp is also stored in the `appointments` table and taken slots are greyed out. The database code has not been run against a live Supabase project yet, so make a test booking first.
 
 ## How the 3D works
 - `public/models/hand.glb`: a skinned adult hand (22 bones, 61k triangles, about 525 KB).
