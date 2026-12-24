@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*.local
+blender/work
+next-env.d.ts
+*.tsbuildinfo
+__pycache__
+blender/assets

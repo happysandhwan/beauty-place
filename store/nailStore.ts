@@ -1,0 +1,35 @@
+import { create } from "zustand";
+import { FINGERS, type Finger, type HandDesign, type NailDesign, type SkinTone } from "@/data/nailOptions";
+import { DEFAULT_DESIGN } from "@/data/nailPresets";
+
+interface Snapshot { design: HandDesign; skin: SkinTone }
+interface NailState extends Snapshot {
+  selected: Finger | "all"; past: Snapshot[]; future: Snapshot[]; savedAt: number | null;
+  select: (f: Finger | "all") => void; patch: (p: Partial<NailDesign>) => void; setSkin: (s: SkinTone) => void;
+  applyToAll: () => void; load: (d: HandDesign, skin?: SkinTone) => void; undo: () => void; redo: () => void; reset: () => void; save: () => boolean; restore: () => boolean;
+}
+const KEY = "beauty-place:design";
+const snap = (s: Snapshot): Snapshot => ({ design: s.design, skin: s.skin });
+
+export const useNailStore = create<NailState>((set, get) => {
+  /** every edit goes through here so undo is never missed; consecutive colour-picker drags collapse into one step */
+  let lastKind = "", lastAt = 0;
+  const commit = (next: Partial<Snapshot>, kind = "") => set((s) => {
+    const merge = kind !== "" && kind === lastKind && Date.now() - lastAt < 700; lastKind = kind; lastAt = Date.now();
+    return { ...next, past: merge ? s.past : [...s.past.slice(-49), snap(s)], future: [] };
+  });
+  return {
+    design: DEFAULT_DESIGN, skin: "wheat", selected: "all", past: [], future: [], savedAt: null,
+    select: (selected) => set({ selected }),
+    patch: (p) => { const { design, selected } = get(); const on = selected === "all" ? FINGERS : [selected];
+      commit({ design: Object.fromEntries(FINGERS.map((f) => [f, on.includes(f) ? { ...design[f], ...p } : design[f]])) as HandDesign }, Object.keys(p).join() + selected); },
+    setSkin: (skin) => commit({ skin }),
+    applyToAll: () => { const { design, selected } = get(); if (selected === "all") return; commit({ design: Object.fromEntries(FINGERS.map((f) => [f, { ...design[selected] }])) as HandDesign }); },
+    load: (design, skin) => { commit({ design, ...(skin ? { skin } : {}) }); set({ selected: "all" }); },
+    undo: () => set((s) => (s.past.length ? { ...s.past[s.past.length - 1], past: s.past.slice(0, -1), future: [snap(s), ...s.future] } : s)),
+    redo: () => set((s) => (s.future.length ? { ...s.future[0], future: s.future.slice(1), past: [...s.past, snap(s)] } : s)),
+    reset: () => { commit({ design: DEFAULT_DESIGN, skin: "wheat" }); set({ selected: "all" }); },
+    save: () => { try { localStorage.setItem(KEY, JSON.stringify(snap(get()))); set({ savedAt: Date.now() }); return true; } catch { return false; } },
+    restore: () => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (!s?.design?.thumb) return false; commit(s); return true; } catch { return false; } },
+  };
+});
