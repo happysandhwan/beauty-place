@@ -35,19 +35,19 @@ export function Story() {
   const big = "display text-[length:var(--text-scene)]";
   return (
     <div id="story" ref={root} className={go ? "go" : ""}>
-      <div id="stage-bg" className="fixed inset-0 z-0 h-lvh" style={{ background: "#FAF7F4" }} />
+      <div id="stage-bg" className="fixed inset-0 z-0 h-lvh" style={{ background: "#1A0409" }} />
       {!webgl && <img src="/images/signature.webp" alt="A finished manicure with French, rose chrome and crystal nails" className="fixed bottom-0 right-0 z-[1] h-[70lvh] w-full object-contain object-bottom md:h-lvh md:w-2/3" />}
 
       {/* line one is fixed beneath the 3D canvas so the fingers cross in front of it; line two sits above */}
-      <span aria-hidden data-hero="behind" className="gutter display fixed inset-x-0 top-[max(5.4rem,12svh)] z-[1] block text-[length:var(--text-hero)] text-burgundy whitespace-nowrap"><span className="rise"><span>Your Nails.</span></span></span>
+      <span aria-hidden data-hero="behind" className="gutter display fixed inset-x-0 top-[max(5.4rem,12svh)] z-[1] block text-[length:var(--text-hero)] text-burgundy whitespace-nowrap"><span className="rise"><span>Your nails.</span></span></span>
       <Scene h={SCENES.hero} label="Introduction">
         <h1 className="sr-only">Your Nails. Your Canvas.</h1><div aria-hidden className="contents">
-          <span data-hero="front" className="gutter display italic absolute inset-x-0 top-[calc(max(5.4rem,12svh)+0.9*var(--text-hero))] z-20 block text-[length:var(--text-hero)] text-burgundy whitespace-nowrap"><span className="rise two"><span>Your Canvas.</span></span></span>
+          <span data-hero="front" className="gutter display absolute inset-x-0 top-[calc(max(5.4rem,12svh)+0.94*var(--text-hero))] z-20 block text-[length:var(--text-hero)] text-burgundy whitespace-nowrap"><span className="rise two"><span>Your <span className="italic">canvas.</span></span></span></span>
         </div>
         <div data-hero="meta" className="gutter absolute inset-x-0 bottom-0 z-20 pb-[max(1.6rem,env(safe-area-inset-bottom))] md:pb-10">
           <div className="late flex items-end justify-between gap-8">
             <div className="max-md:w-full"><p className="mb-5 max-w-[19rem] text-[length:var(--text-lede)] leading-snug max-md:max-w-[13rem]">Discover nail artistry designed around you.</p>
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-1"><Link href="/studio" className="btn">Design Your Nails <span aria-hidden>↗</span></Link><Link href="/gallery" className="link">Explore Collections</Link></div></div>
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-1"><Link href="/studio" className="btn">Design your nails <span aria-hidden>↗</span></Link><Link href="/gallery" className="link">Explore Collections</Link></div></div>
             <button onClick={() => goTo(STOP.shape(0), 2)} className="flex min-h-11 items-center gap-2 text-[0.92rem] font-medium max-md:hidden">Scroll to begin <ArrowDown size={17} strokeWidth={1.5} /></button>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function Story() {
       <Scene h={SCENES.shape} label="Find your shape">
         <h2 data-panel="shape" className={`${big} gutter absolute top-[13svh] z-20 text-burgundy md:top-auto md:bottom-[11svh]`}>Every detail<br /><span className="italic">begins with shape.</span></h2>
         <ul data-panel="shape" className="no-bar gutter absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-20 flex gap-1 overflow-x-auto md:inset-x-auto md:bottom-auto md:right-0 md:top-1/2 md:-translate-y-1/2 md:flex-col">
-          {SHAPES.map((s, i) => <li key={s}><button aria-pressed={shape === i} onClick={() => { set({ pickShape: s }); goTo(STOP.shape(i)); }} className="group flex min-h-[3.4rem] items-center gap-4 opacity-55 transition-opacity duration-300 hover:opacity-100 aria-pressed:opacity-100 max-md:w-[4.6rem] max-md:flex-col max-md:gap-1 md:justify-end md:w-full"><span className="display hidden text-[1.7rem] md:block group-aria-pressed:italic">{SHAPE_LABEL[s]}</span><NailGlyph shape={s} length="long" box={50} fill={shape === i ? "#541d32" : "none"} className="h-14 w-7" /><span className="text-[0.8rem] font-medium md:hidden">{SHAPE_LABEL[s]}</span></button></li>)}
+          {SHAPES.map((s, i) => <li key={s}><button aria-pressed={shape === i} onClick={() => { set({ pickShape: s }); goTo(STOP.shape(i)); }} className="group flex min-h-[3.4rem] items-center gap-4 opacity-55 transition-opacity duration-300 hover:opacity-100 aria-pressed:opacity-100 max-md:w-[4.6rem] max-md:flex-col max-md:gap-1 md:justify-end md:w-full"><span className="display hidden text-[1.7rem] md:block group-aria-pressed:italic">{SHAPE_LABEL[s]}</span><NailGlyph shape={s} length="long" box={50} fill={shape === i ? "#f4c6cd" : "none"} className="h-14 w-7" /><span className="text-[0.8rem] font-medium md:hidden">{SHAPE_LABEL[s]}</span></button></li>)}
         </ul>
       </Scene>
 
@@ -87,9 +87,9 @@ export function Story() {
       </Scene>
 
       <Scene h={SCENES.final} label="Final reveal">
-        <div className="gutter absolute inset-x-0 top-[12svh] z-20 text-center text-ivory"><h2 data-panel="final" className={big}>Beautifully <span className="italic">yours.</span></h2></div>
-        <div className="gutter absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-5 bg-gradient-to-t from-burgundy via-burgundy/85 to-transparent pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 text-ivory md:pb-12">
-          <p data-panel="final" className="text-[length:var(--text-lede)]">Your signature look starts here.</p><div data-panel="final"><button onClick={startStudio} className="btn light">Create Your Own Design</button></div>
+        <div className="gutter absolute inset-x-0 top-[12svh] z-20 text-center text-ink"><h2 data-panel="final" className={big}>Beautifully <span className="italic">yours.</span></h2></div>
+        <div className="gutter absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-5 bg-gradient-to-t from-wine via-wine/85 to-transparent pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 md:pb-12 text-ink">
+          <p data-panel="final" className="text-[length:var(--text-lede)]">Your signature look starts here.</p><div data-panel="final"><button onClick={startStudio} className="btn">Create Your Own Design</button></div>
         </div>
       </Scene>
     </div>

@@ -1,29 +1,31 @@
 @import "tailwindcss";
 @theme {
-  --color-ivory: #faf7f4; --color-shell: #f2e8e2; --color-blush: #ebcfcb; --color-rose: #c68f91; --color-burgundy: #541d32; --color-wine: #3b1222; --color-gold: #c4a47c; --color-ink: #211b1d; --color-mute: #6d5d60;
-  --font-display: var(--bodoni), "Bodoni 72", Didot, serif; --font-sans: var(--manrope), system-ui, sans-serif;
-  --text-hero: clamp(3.9rem, 13.2vw, 15.5rem); --text-scene: clamp(2.7rem, 6.4vw, 7rem); --text-title: clamp(2.4rem, 5.2vw, 5.4rem); --text-lede: clamp(1.05rem, 1.25vw, 1.3rem);
+  /* dark theme: ivory = page, ink = text, burgundy = accent, wine = deep cherry surface */
+  --color-ivory: #1a0409; --color-shell: #24070e; --color-blush: #2f0a14; --color-rose: #d98593; --color-burgundy: #f4c6cd; --color-wine: #4a0c1e; --color-gold: #c4a47c; --color-ink: #f7d7db; --color-mute: #c5949e;
+  --font-display: var(--grotesk), "Helvetica Neue", Arial, sans-serif; --font-serif: var(--bodoni), "Bodoni 72", Didot, serif; --font-sans: var(--grotesk), "Helvetica Neue", Arial, system-ui, sans-serif;
+  --text-hero: clamp(3.4rem, 10.4vw, 12.5rem); --text-scene: clamp(2.7rem, 6.4vw, 7rem); --text-title: clamp(2.4rem, 5.2vw, 5.4rem); --text-lede: clamp(1.05rem, 1.25vw, 1.3rem);
   --ease-silk: cubic-bezier(0.22, 0.8, 0.2, 1);
 }
-@media (max-width: 820px) { :root { --text-hero: 16.4vw; } }
+@media (max-width: 820px) { :root { --text-hero: 13.6vw; } }
 :root { --gutter: clamp(1.15rem, 3.6vw, 3.75rem); --bar: 4.5rem; }
-html { background: var(--color-ivory); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
+html { color-scheme: dark; background: var(--color-ivory); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
 html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; } .lenis.lenis-stopped { overflow: clip; }
 body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased; }
-h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; line-height: 0.96; letter-spacing: -0.028em; text-wrap: balance; font-optical-sizing: auto; }
-em, .italic { font-style: italic; letter-spacing: -0.035em; }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; line-height: 0.94; letter-spacing: -0.045em; text-wrap: balance; }
+/* the accent: a high-contrast serif italic set into the heavy grotesk */
+em, .italic { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.02em; font-optical-sizing: auto; }
 button { cursor: pointer; } button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 ::selection { background: var(--color-burgundy); color: var(--color-ivory); }
 @utility gutter { padding-inline: var(--gutter); }
 @utility pad-y { padding-block: clamp(5rem, 11vw, 11rem); }
 @utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
-/* the house button: square at the cuticle, almond at the tip */
-.btn { --c: var(--color-burgundy); --t: var(--color-ivory); display: inline-flex; align-items: center; justify-content: center; gap: 0.7rem; min-height: 3.25rem; padding: 0.7rem 2.3rem 0.7rem 1.6rem; background: var(--c); color: var(--t); font-weight: 600; font-size: 0.97rem; line-height: 1.2; border-radius: 3px 2.6rem 2.6rem 3px / 3px 50% 50% 3px; transition: padding 0.45s var(--ease-silk), background 0.3s, opacity 0.3s; white-space: nowrap; }
-.btn:hover:not(:disabled) { padding-right: 3rem; } .btn:disabled { opacity: 0.45; }
+/* the house button: a deep cherry pill */
+.btn { --c: var(--color-burgundy); --t: var(--color-ivory); display: inline-flex; align-items: center; justify-content: center; gap: 0.7rem; min-height: 3.25rem; padding: 0.7rem 1.7rem; background: var(--c); color: var(--t); font-weight: 500; font-size: 1rem; line-height: 1.2; letter-spacing: -0.01em; border-radius: 999px; transition: padding 0.45s var(--ease-silk), background 0.3s, opacity 0.3s; white-space: nowrap; }
+.btn:hover:not(:disabled) { padding-inline: 2.1rem; } .btn:disabled { opacity: 0.45; }
 .btn.light { --c: var(--color-ivory); --t: var(--color-burgundy); }
 .btn.line { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
-.btn.small { min-height: 2.75rem; padding: 0.5rem 1.7rem 0.5rem 1.15rem; font-size: 0.9rem; } .btn.small:hover { padding-right: 2.1rem; }
+.btn.small { min-height: 2.75rem; padding: 0.5rem 1.3rem; font-size: 0.95rem; } .btn.small:hover:not(:disabled) { padding-inline: 1.6rem; }
 .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.85em) / 100% 1px no-repeat; transition: background-size 0.5s var(--ease-silk); }
 .link:hover { background-size: 35% 1px; }
 input, textarea { font: inherit; }

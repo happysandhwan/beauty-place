@@ -17,7 +17,7 @@ import { PolishBottle } from "./PolishBottle";
 function Backdrop() {
   const m = useRef<THREE.ShadowMaterial>(null!);
   useFrame(() => { m.current.opacity = stage.light.shadow; });
-  return <mesh position={[0, 0, -15]} receiveShadow renderOrder={-1}><planeGeometry args={[160, 160]} /><shadowMaterial ref={m} color="#4a1c26" transparent depthWrite={false} /></mesh>;
+  return <mesh position={[0, 0, -15]} receiveShadow renderOrder={-1}><planeGeometry args={[160, 160]} /><shadowMaterial ref={m} color="#000000" transparent depthWrite={false} /></mesh>;
 }
 function Bridge() {
   const { gl, scene, camera, invalidate } = useThree();

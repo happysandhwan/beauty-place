@@ -54,8 +54,8 @@ export function Studio() {
 
   const download = () => {
     const shot = bridge.capture?.(1600, 2000); if (!shot) return say("The preview needs WebGL to export");
-    const c = document.createElement("canvas"); c.width = 1600; c.height = 2000; const x = c.getContext("2d")!; x.fillStyle = "#F1E4DE"; x.fillRect(0, 0, 1600, 2000); x.drawImage(shot, 0, 0);
-    x.fillStyle = "#541D32"; const fam = getComputedStyle(document.querySelector("h1")!).fontFamily; x.font = `400 64px ${fam}`; x.fillText("Beauty", 80, 130); const w = x.measureText("Beauty ").width; x.font = `italic 400 64px ${fam}`; x.fillText("Place", 80 + w, 130);
+    const c = document.createElement("canvas"); c.width = 1600; c.height = 2000; const x = c.getContext("2d")!; x.fillStyle = "#1A0409"; x.fillRect(0, 0, 1600, 2000); x.drawImage(shot, 0, 0);
+    x.fillStyle = "#F4C6CD"; const fam = getComputedStyle(document.querySelector("h1")!).fontFamily; x.font = `800 64px ${fam}`; x.fillText("Beauty Place", 80, 130);
     c.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "beauty-place-design.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say("Preview downloaded"); }, "image/png");
   };
   const tool = "grid size-11 place-items-center rounded-full transition-colors hover:bg-burgundy/10 disabled:opacity-30 disabled:hover:bg-transparent", I = { size: 19, strokeWidth: 1.5 };
@@ -82,7 +82,7 @@ export function Studio() {
 
   return (
     <div className="relative h-svh overflow-clip">
-      <div className="fixed inset-0 z-0" style={{ background: "#F1E4DE" }} /><h1 className="sr-only">Nail Studio</h1>
+      <div className="fixed inset-0 z-0" style={{ background: "#1A0409" }} /><h1 className="sr-only">Nail Studio</h1>
       {!webgl && <div className="fixed inset-x-0 top-24 z-[1] text-center"><img src="/images/signature.webp" alt="" className="mx-auto h-[40svh]" /><p className="px-6 text-[0.95rem]">This device can’t show the live 3D hand. Your choices and price still update below.</p></div>}
       {webgl && !ready && <p className="fixed left-1/2 top-[30svh] z-[1] -translate-x-1/2 text-[0.95rem] text-mute lg:top-1/2">Preparing your hand model</p>}
       <div className="absolute inset-0 z-20 cursor-grab touch-none active:cursor-grabbing" role="img" aria-label="Interactive 3D hand. Drag to turn, pinch or scroll to zoom, tap a nail to select it." onPointerDown={down} onPointerMove={moveP} onPointerUp={up} onPointerCancel={(e) => ptr.current.delete(e.pointerId)} onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.0012))} />
@@ -105,7 +105,7 @@ export function Studio() {
       ) : (
         <>
           <div className="absolute inset-x-0 top-[calc(var(--bar)+env(safe-area-inset-top)-0.6rem)] z-30 flex justify-between px-2 md:px-6">{Tools}<button aria-pressed={close} disabled={s.selected === "all"} onClick={() => setNear(!near)} aria-label="Close-up of the selected nail" className={`${tool} aria-pressed:bg-burgundy aria-pressed:text-ivory`}><ScanSearch {...I} /></button></div>
-          <section aria-label="Customise" className="absolute inset-x-0 bottom-0 z-30 flex h-[52svh] flex-col rounded-t-[1.4rem] bg-ivory shadow-[0_-1px_0_rgba(84,29,50,.12)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+          <section aria-label="Customise" className="absolute inset-x-0 bottom-0 z-30 flex h-[52svh] flex-col rounded-t-[1.4rem] bg-ivory shadow-[0_-1px_0_rgba(247,215,219,.12)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <div className="border-b border-ink/10 px-2 pb-1.5 pt-3">{Fingers}</div><div className="px-2 pt-1">{Tabs}</div>
             <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3"><OptionPanel tab={tab} /></div>
             <div className="flex items-center justify-between gap-3 border-t border-ink/10 px-5 py-2.5"><button onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1.5 text-left"><span className="text-[1.4rem] font-medium tabular-nums tracking-tight">{inr(total)}</span><span className="text-[0.85rem] text-mute">estimate</span><ChevronDown size={16} className="rotate-180" /></button><Link href="/book" className="btn small">Book This Design</Link></div>
