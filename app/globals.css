@@ -64,7 +64,7 @@ input, textarea { font: inherit; }
 [data-reveal="text"] { opacity: 0; transform: translateY(1.4rem); transition: opacity 1s var(--ease-silk), transform 1.2s var(--ease-silk); transition-delay: var(--d, 0s); }
 [data-reveal="mask"] { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease-curtain); transition-delay: var(--d, 0s); }
 [data-reveal="mask"] img { transform: scale(1.18); transition: transform 1.9s var(--ease-silk); transition-delay: var(--d, 0s); }
-.is-in[data-reveal] { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } .is-in[data-reveal] img { transform: none; }
+html:not([data-loading]) .is-in[data-reveal] { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } html:not([data-loading]) .is-in[data-reveal] img { transform: none; }
 /* contextual cursor (desktop only): a ring that trails the pointer and names what a click will do */
 .cursor { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; display: grid; place-items: center; width: 0.6rem; height: 0.6rem; margin: -0.3rem 0 0 -0.3rem; border-radius: 999px; background: var(--color-burgundy); color: var(--color-ivory); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; transition: width 0.45s var(--ease-silk), height 0.45s var(--ease-silk), margin 0.45s var(--ease-silk), background 0.3s, opacity 0.3s; }
 .cursor > span { opacity: 0; transition: opacity 0.25s; }
@@ -79,8 +79,38 @@ input, textarea { font: inherit; }
 /* gentle sway for the footer bottle and other hero objects */
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 1.5deg)); } }
 
+/* first-visit loader (components/ui/Loader.tsx): a nail takes its first coat, the colour blooms, the sheet lifts */
+.loader { display: none; position: fixed; inset: 0; z-index: 99; overflow: hidden; color: var(--color-burgundy); animation: loader-safety 0s 14s forwards; }
+.loader-in { position: absolute; inset: 0; background: var(--color-shell); }
+html[data-loading] .loader, .loader.is-lift { display: block; }
+.loader-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: clamp(1.1rem, 3vw, 2.2rem) clamp(1.1rem, 3.6vw, 3.25rem); }
+.loader-nail { position: absolute; left: 50%; top: 46%; height: min(42svh, 21rem); aspect-ratio: 120 / 202; translate: -50% -50%; filter: drop-shadow(0 30px 40px rgb(89 13 36 / 0.16)); transition: scale 0.9s var(--ease-curtain); }
+.loader-wave { animation: loader-wave 1.6s linear infinite; }
+.loader-shine { opacity: 0; }
+.loader.is-full .loader-shine { animation: loader-shine 0.75s var(--ease-silk) forwards; }
+.loader-foot { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: 0 clamp(1.1rem, 3.6vw, 3.25rem) clamp(1rem, 3vw, 2rem); }
+.loader-count { font-size: clamp(4.5rem, 15vw, 13rem); line-height: 0.8; font-variant-numeric: tabular-nums; }
+.loader-step { display: inline-block; animation: loader-step 0.6s var(--ease-silk) both; }
+.loader-bloom { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.loader-dot { position: absolute; left: var(--bx, 50%); top: var(--by, 50%); width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%; background: var(--color-burgundy); transform: scale(0); will-change: transform; }
+.loader-bloom > span { position: relative; }
+.loader-bloom > span { opacity: 0; translate: 0 0.4em; transition: opacity 0.6s 0.25s, translate 0.9s 0.2s var(--ease-silk); }
+.loader.is-bloom .loader-dot, .loader.is-lift .loader-dot { transform: scale(var(--bs, 120)); transition: transform 0.95s var(--ease-curtain); }
+.loader.is-bloom .loader-bloom > span, .loader.is-lift .loader-bloom > span { opacity: 1; translate: 0 0; }
+.loader.is-bloom .loader-nail { scale: 1.08; }
+/* the lift reads as a wipe: the sheet slides up while its contents slide down by the same amount */
+.loader.is-lift { transform: translateY(-100%); transition: transform 1s var(--ease-curtain); pointer-events: none; }
+.loader.is-lift .loader-in { transform: translateY(100%); transition: transform 1s var(--ease-curtain); }
+/* by the lift the bloom covers the screen: drop the nail (a clipped, animated SVG) so the sliding sheet stays cheap to composite */
+@media (prefers-reduced-motion: no-preference) { .loader.is-lift :is(.loader-nail, .loader-top, .loader-foot) { visibility: hidden; } }
+@keyframes loader-wave { to { transform: translateX(-60px); } }
+@keyframes loader-shine { from { opacity: 1; transform: rotate(18deg) translateX(0); } to { opacity: 1; transform: rotate(18deg) translateX(220px); } }
+@keyframes loader-step { from { opacity: 0; transform: translateY(0.6em); } }
+@keyframes loader-safety { to { visibility: hidden; pointer-events: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .rise > span { transform: none; } .late { opacity: 1; } [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } [data-reveal] img { transform: none !important; }
   .cursor, .curtain { display: none; }
+  .loader.is-lift, .loader.is-lift .loader-in { transform: none; opacity: 0; transition: opacity 0.4s !important; }
 }

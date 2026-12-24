@@ -30,8 +30,11 @@ export function Story() {
     return kill;
   }, [tall]);
   // entrance: type rises, the hand swings in, light crosses the nails. The copy never waits longer than 1.2s for the model.
-  useEffect(() => { stage.intro = useStoryStore.getState().ready ? 0.25 : 1; const t = setTimeout(() => setGo(true), 1200); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (!ready) return; setGo(true); const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; const t = gsap.to(stage, { intro: 0, duration: calm ? 0 : 2.4, ease: "expo.out" }); return () => { t.kill(); }; }, [ready]);
+  // On the first visit it also waits for the page loader to lift, so the entrance is seen rather than played behind it.
+  const shown = useStoryStore((s) => s.shown);
+  useEffect(() => { stage.intro = useStoryStore.getState().ready ? 0.25 : 1; }, []);
+  useEffect(() => { if (!shown) return; const t = setTimeout(() => setGo(true), 1200); return () => clearTimeout(t); }, [shown]);
+  useEffect(() => { if (!ready || !shown) return; setGo(true); const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; const t = gsap.to(stage, { intro: 0, duration: calm ? 0 : 2.4, ease: "expo.out" }); return () => { t.kill(); }; }, [ready, shown]);
 
   const startStudio = () => { useNailStore.getState().load(SIGNATURE); router.push("/studio"); };
 

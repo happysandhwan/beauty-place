@@ -7,6 +7,7 @@ import { SmoothScroll } from "./SmoothScroll";
 import { Header } from "@/components/navigation/Header";
 import { WhatsAppFloat } from "@/components/ui/WhatsAppFloat";
 import { Motion } from "@/components/ui/Motion";
+import { Loader } from "@/components/ui/Loader";
 const Experience = dynamic(() => import("@/components/three/Experience"), { ssr: false });
 const hasWebGL = () => { try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; } };
 
@@ -18,7 +19,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <>
       <a href="#main" className="fixed left-3 top-3 z-[90] -translate-y-24 rounded-full bg-burgundy px-5 py-3 text-ivory focus:translate-y-0">Skip to content</a>
       <SmoothScroll /><Header />{load && webgl && <Experience />}
-      <main id="main">{children}</main><WhatsAppFloat /><Motion />
+      <main id="main">{children}</main><WhatsAppFloat /><Motion /><Loader />
     </>
   );
 }
