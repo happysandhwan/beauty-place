@@ -12,8 +12,8 @@ export const STORY = [
 export function AboutTeaser() {
   return (
     <section aria-labelledby="ab" className="relative z-20 overflow-hidden bg-ivory pad-y"><div className="gutter grid items-end gap-10 md:grid-cols-12">
-      <div className="relative aspect-[4/5] overflow-hidden bg-blush md:col-span-5"><Image src={PHOTOS.artist ?? "/images/bottle.webp"} alt="Cherry red polish being brushed onto a nail" fill sizes="(max-width:768px) 92vw, 40vw" className="object-cover" /></div>
-      <div className="md:col-span-6 md:col-start-7"><h2 id="ab" className="text-[length:var(--text-title)] text-burgundy">Beauty in <span className="italic">every detail.</span></h2><p className="mt-7 max-w-[33rem] text-[length:var(--text-lede)]">{STORY[0].p}</p><Link href="/about" className="link mt-4">About Beauty Place</Link></div>
+      <div data-reveal="mask" className="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-blush md:col-span-5"><Image src={PHOTOS.artist ?? "/images/bottle.webp"} alt="Cherry red polish being brushed onto a nail" fill sizes="(max-width:768px) 92vw, 40vw" className="object-cover" /></div>
+      <div className="md:col-span-6 md:col-start-7"><p data-reveal="text" className="eyebrow mb-5 text-burgundy">The studio</p><h2 id="ab" data-reveal="text" className="text-[length:var(--text-title)] text-burgundy">Beauty in <span className="italic">every detail.</span></h2><p className="mt-7 max-w-[33rem] text-[length:var(--text-lede)]">{STORY[0].p}</p><Link href="/about" className="link mt-4">About Beauty Place</Link></div>
     </div></section>
   );
 }

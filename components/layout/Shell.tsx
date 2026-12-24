@@ -6,6 +6,7 @@ import { useStoryStore } from "@/store/storyStore";
 import { SmoothScroll } from "./SmoothScroll";
 import { Header } from "@/components/navigation/Header";
 import { WhatsAppFloat } from "@/components/ui/WhatsAppFloat";
+import { Motion } from "@/components/ui/Motion";
 const Experience = dynamic(() => import("@/components/three/Experience"), { ssr: false });
 const hasWebGL = () => { try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; } };
 
@@ -15,9 +16,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (!wants3D || load) return; if (hasWebGL()) setLoad(true); else useStoryStore.getState().set({ webgl: false }); }, [wants3D, load]);
   return (
     <>
-      <a href="#main" className="fixed left-3 top-3 z-[90] -translate-y-24 bg-burgundy px-4 py-3 text-ivory focus:translate-y-0">Skip to content</a>
+      <a href="#main" className="fixed left-3 top-3 z-[90] -translate-y-24 rounded-full bg-burgundy px-5 py-3 text-ivory focus:translate-y-0">Skip to content</a>
       <SmoothScroll /><Header />{load && webgl && <Experience />}
-      <main id="main">{children}</main><WhatsAppFloat />
+      <main id="main">{children}</main><WhatsAppFloat /><Motion />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { FINGERS, nail, type NailDesign } from "@/data/nailOptions";
 import { SIGNATURE } from "@/data/nailPresets";
+import { HERO_LOOKS } from "@/data/heroLooks";
 import { coatOf, type Coat } from "@/components/three/NailMaterials";
 import { stage } from "./stage";
 
@@ -26,7 +27,13 @@ function build(colour: string) {
 const BARE: Coat = { color: "#EBC3C1", finish: "natural", art: "none", artColor: "#fff", foil: false };
 export interface NailFrame { a: Coat; b: Coat; reveal: number; accA: NailDesign["accessory"]; accB: NailDesign["accessory"]; accT: number }
 export function storyNail(i: number, colour: string): NailFrame {
-  const L = build(colour), { polish, art } = stage.story, clamp = (x: number) => Math.min(1, Math.max(0, x));
+  const L = build(colour), { polish, art } = stage.story, clamp = (x: number) => Math.min(1, Math.max(0, x)), h = stage.hero;
+  // the hero wears a finished collection; it fades back to bare nails before the brush arrives
+  if (art <= 0.0001 && polish <= 0.0001 && h.w > 0.0001) {
+    const to = HERO_LOOKS[h.to].design[FINGERS[i]], from = HERO_LOOKS[h.from].design[FINGERS[i]];
+    if (h.w < 0.999) return { a: BARE, b: coatOf(to), reveal: h.w, accA: "none", accB: to.accessory, accT: h.w };
+    return { a: coatOf(from), b: coatOf(to), reveal: h.t, accA: from.accessory, accB: to.accessory, accT: h.t };
+  }
   if (art <= 0.0001) return { a: BARE, b: coatOf(L[0][i]), reveal: clamp(polish - PAINT_ORDER[i]), accA: "none", accB: "none", accT: 0 };
   const k = Math.min(Math.floor(art), L.length - 2), A = L[k][i], B = L[k + 1][i], t = clamp(art - k), same = A === B;
   // the coat is brushed on first, the decoration is set down after it

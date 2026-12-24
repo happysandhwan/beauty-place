@@ -14,7 +14,7 @@ const PRIVATE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
 /** A small branded page for the rare cases a redirect isn't possible. */
 function page(status: number, title: string, body: string) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Beauty Place</title>
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#1a0409;color:#f7d7db;font:17px/1.55 "Helvetica Neue",Arial,sans-serif;padding:24px}main{max-width:30rem}h1{font-size:2.4rem;line-height:1;letter-spacing:-.04em;margin:0 0 .8rem}a{display:inline-block;margin-top:1.4rem;background:#f4c6cd;color:#1a0409;padding:.8rem 1.6rem;border-radius:999px;text-decoration:none;font-weight:500}</style></head>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#faf7f2;color:#21181b;font:17px/1.55 "Helvetica Neue",Arial,sans-serif;padding:24px}main{max-width:30rem}h1{color:#590d24;font-size:2.4rem;line-height:1;letter-spacing:-.04em;margin:0 0 .8rem}a{display:inline-block;margin-top:1.4rem;background:#590d24;color:#faf7f2;padding:.8rem 1.6rem;border-radius:999px;text-decoration:none;font-weight:500}</style></head>
 <body><main><h1>${title}</h1><p>${body}</p><a href="/">Back to Beauty Place</a></main></body></html>`;
   return new Response(html, { status, headers: { ...PRIVATE, "Content-Type": "text/html; charset=utf-8" } });
 }

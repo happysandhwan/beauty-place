@@ -15,6 +15,8 @@ export const stage = {
   light: { env: 1, key: 2.2, rot: 0, shadow: 0.22 },
   story: { shape: 0, free: 0.12, polish: 0, art: 0, shapePick: 0, lengthPick: 0 },
   bottle: { show: 0, open: 0 },
+  /** homepage hero: crossfade from look `from` to look `to` (t 0..1); `w` fades the whole look out as the story begins */
+  hero: { from: 0, to: 0, t: 1, w: 1 },
   intro: 0, snap: true,
 };
 export type Stage = typeof stage;

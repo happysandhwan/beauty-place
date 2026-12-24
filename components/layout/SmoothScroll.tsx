@@ -6,6 +6,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 let lenis: Lenis | null = null;
+/** freeze page scrolling while a fullscreen layer (lightbox, menu) is open */
+export const lockScroll = (on: boolean) => { if (lenis) { if (on) lenis.stop(); else lenis.start(); } document.documentElement.style.overflow = on ? "hidden" : ""; };
 export const scrollToY = (y: number, duration = 1.1) => (lenis ? lenis.scrollTo(y, { duration }) : window.scrollTo({ top: y, behavior: "auto" }));
 export function SmoothScroll() {
   const path = usePathname();

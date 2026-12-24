@@ -1,43 +1,65 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
 import { NAV } from "@/data/salonConfig";
 import { whatsappHref } from "@/lib/whatsappLinks";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
+export const Wordmark = ({ className = "" }: { className?: string }) => <span className={`display ${className}`}>Beauty <span className="italic">Place</span></span>;
+
+/** A floating header: wordmark, a glass pill of links with a sliding marker, and one small booking button. */
 export function Header() {
-  const path = usePathname(), [open, setOpen] = useState(false), [solid, setSolid] = useState(false), studio = path.startsWith("/studio");
+  const path = usePathname(), [open, setOpen] = useState(false), [dark, setDark] = useState(false), [hide, setHide] = useState(false), studio = path.startsWith("/studio");
   useEffect(() => { setOpen(false); }, [path]);
   useEffect(() => {
+    let last = scrollY;
     const f = () => {
-      const story = document.getElementById("story"), end = story ? story.offsetTop + story.offsetHeight - 80 : 8;
-      setSolid(scrollY > end);
+      const y = scrollY, story = document.getElementById("story"), end = story ? story.offsetTop + story.offsetHeight - 80 : 0;
+      // over the cherry finale of the story the type turns ivory
+      setDark(Boolean(story) && y < end && y > story!.offsetHeight * 0.865);
+      // tuck away while reading down, return on the first scroll up
+      setHide(y > 400 && y > last + 4 && !(story && y < end)); if (y < last - 4 || y < 400) setHide(false); last = y;
     };
-    f(); addEventListener("scroll", f, { passive: true }); addEventListener("resize", f); return () => { removeEventListener("scroll", f); removeEventListener("resize", f); };
+    f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f);
   }, [path]);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-    return (
+  const light = dark && !open, onCherry = dark || open;
+  return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 text-ink ${solid && !open && !studio ? "bg-ivory" : ""}`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className={`fixed inset-x-0 top-0 z-50 transition-[transform,color] duration-700 ease-silk ${onCherry ? "text-ivory" : "text-ink"} ${hide && !open ? "-translate-y-full" : ""}`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="gutter grid h-[var(--bar)] grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
-          <Link href="/" className="display justify-self-start text-[1.55rem] leading-none tracking-[-0.05em]" aria-label="Beauty Place, home">Beauty Place</Link>
-          <nav aria-label="Main" className="hidden gap-9 text-[1rem] font-medium tracking-[-0.01em] lg:flex">
-            {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined} className="py-3 underline-offset-[7px] hover:underline aria-[current=page]:underline">{n.label}</Link>)}
+          <Link href="/" className="justify-self-start text-[1.45rem] leading-none" aria-label="Beauty Place, home"><Wordmark /></Link>
+          <nav aria-label="Main" className={`glass hidden rounded-full p-1 text-[0.88rem] font-semibold lg:flex ${light ? "!bg-white/10 !shadow-none" : ""}`}>
+            {NAV.map((n) => { const on = n.href === "/" ? path === "/" : path.startsWith(n.href); return (
+              <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="relative rounded-full px-4 py-2">
+                {on && <motion.i layoutId="nav-dot" className={`absolute inset-0 rounded-full ${light ? "bg-ivory" : "bg-burgundy"}`} transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+                <span className={`relative transition-colors duration-300 ${on ? (light ? "text-burgundy" : "text-ivory") : ""}`}>{n.label}</span>
+              </Link>); })}
           </nav>
-          <div className="flex items-center gap-1 justify-self-end">
-            {!studio && <Link href="/book" className="btn small max-lg:!hidden">Book a visit <span aria-hidden>↗</span></Link>}
-            <button onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu" aria-label={open ? "Close menu" : "Open menu"} className="-mr-3 grid size-12 place-items-center lg:hidden">{open ? <X strokeWidth={1.4} /> : <Menu strokeWidth={1.4} />}</button>
+          <div className="flex items-center gap-2 justify-self-end">
+            {!studio && <Link href="/book" className={`btn small max-lg:!hidden ${light ? "light" : ""}`}>Book a visit <span className="arrow" aria-hidden>↗</span></Link>}
+            <button onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu" aria-label={open ? "Close menu" : "Open menu"} className={`flex h-11 items-center gap-2.5 rounded-full px-4 text-[0.85rem] font-semibold lg:hidden ${open ? "bg-ivory text-burgundy" : "glass"}`}>
+              <span className="relative block h-2.5 w-4"><i className={`absolute left-0 top-0 h-[1.5px] w-full bg-current transition-transform duration-500 ease-silk ${open ? "translate-y-[4px] rotate-45" : ""}`} /><i className={`absolute bottom-0 left-0 h-[1.5px] w-full bg-current transition-transform duration-500 ease-silk ${open ? "-translate-y-[4px] -rotate-45" : ""}`} /></span>{open ? "Close" : "Menu"}
+            </button>
           </div>
         </div>
       </header>
       <AnimatePresence>
         {open && (
-          <motion.div id="menu" data-lenis-prevent initial={{ clipPath: "inset(0 0 100% 0)" }} animate={{ clipPath: "inset(0 0 0% 0)" }} exit={{ clipPath: "inset(0 0 100% 0)" }} transition={{ duration: 0.55, ease: [0.22, 0.8, 0.2, 1] }} className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-wine pt-28 text-ink lg:hidden" style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}>
-            <nav aria-label="Mobile" className="gutter flex flex-col">{NAV.map((n) => <Link key={n.href} href={n.href} className="display py-2.5 text-[2.9rem] aria-[current=page]:italic" aria-current={path === n.href ? "page" : undefined}>{n.label}</Link>)}</nav>
-            <div className="gutter"><Link href="/book" className="btn w-full">Book a visit <span aria-hidden>↗</span></Link><a className="link mt-4 gap-2" href={whatsappHref({ topic: "chat" })} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />Chat on WhatsApp</a></div>
+          <motion.div id="menu" data-lenis-prevent initial={{ clipPath: "inset(0 0 100% 0)" }} animate={{ clipPath: "inset(0 0 0% 0)" }} exit={{ clipPath: "inset(0 0 100% 0)" }} transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }} className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-burgundy pt-28 text-ivory lg:hidden" style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}>
+            <nav aria-label="Mobile" className="gutter flex flex-col">{NAV.map((n, i) => (
+              <motion.div key={n.href} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.18 + i * 0.05, duration: 0.7, ease: [0.22, 0.8, 0.2, 1] }}>
+                <Link href={n.href} className="flex items-baseline gap-4 border-b border-ivory/15 py-3" aria-current={path === n.href ? "page" : undefined}><span className="eyebrow w-6 opacity-60">0{i + 1}</span><span className={`text-[2.6rem] leading-none ${path === n.href ? "serif italic text-[3rem]" : "display"}`}>{n.label}</span></Link>
+              </motion.div>))}
+            </nav>
+            <div className="gutter mt-8 flex items-end gap-4">
+              <div className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-[2px]"><Image src="/images/looks/cherry-glaze-glossy-almond-nails.webp" alt="" fill sizes="96px" className="object-cover" /></div>
+              <p className="serif text-[1.5rem] italic leading-tight text-ivory/85">Your nails, your canvas. Designed in 3D, made by hand.</p>
+            </div>
+            <div className="gutter mt-auto grid grid-cols-2 gap-2 pt-8"><Link href="/book" className="btn light">Book a visit</Link><a className="btn line" href={whatsappHref({ topic: "chat" })} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />WhatsApp</a></div>
           </motion.div>
         )}
       </AnimatePresence>

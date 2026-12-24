@@ -7,9 +7,9 @@ import { bridge } from "@/lib/stage";
 export function renderPreview(type: "image/png" | "image/jpeg", w: number, h: number): Promise<Blob | null> {
   const shot = bridge.capture?.(w, h); if (!shot) return Promise.resolve(null);
   const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d")!;
-  x.fillStyle = "#1A0409"; x.fillRect(0, 0, w, h); x.drawImage(shot, 0, 0);
+  x.fillStyle = "#F9E4E7"; x.fillRect(0, 0, w, h); x.drawImage(shot, 0, 0);
   const k = w / 1600, fam = getComputedStyle(document.body).fontFamily;
-  x.fillStyle = "#F4C6CD"; x.font = `800 ${Math.round(64 * k)}px ${fam}`; x.fillText("Beauty Place", 80 * k, 130 * k);
+  x.fillStyle = "#590D24"; x.font = `800 ${Math.round(64 * k)}px ${fam}`; x.fillText("Beauty Place", 80 * k, 130 * k);
   return new Promise((r) => c.toBlob(r, type, 0.88));
 }
 /** Saves a blob through the browser's normal download. */
