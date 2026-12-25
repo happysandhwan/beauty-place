@@ -3,13 +3,14 @@
  * Pure code with no browser or server APIs, so the server endpoint (app/api/whatsapp) and the pages share it.
  * The business number never appears here: only the server reads it, from WHATSAPP_NUMBER.
  */
-import { ACCESSORIES, ACCESSORY_LABEL, ARTS, ART_LABEL, FINGERS, FINGER_LABEL, FINISHES, FINISH_LABEL, LENGTHS, LENGTH_LABEL, SHAPES, SHAPE_LABEL, colourName, type HandDesign, type NailDesign } from "@/data/nailOptions";
+import { ACCESSORIES, ACCESSORY_LABEL, ART_DEFAULTS, ART_PLACES, ART_RANGE, FINGERS, FINGER_LABEL, FINISHES, FINISH_LABEL, LENGTHS, LENGTH_LABEL, SHAPES, SHAPE_LABEL, colourName, type HandDesign, type NailDesign } from "@/data/nailOptions";
 import { COLLECTIONS } from "@/data/collections";
 import { SERVICES } from "@/data/services";
 import { SALON } from "@/data/salonConfig";
 import { inr } from "@/data/pricing";
 import { estimate } from "@/lib/estimate";
 import { describeForm } from "@/lib/describe";
+import { artOf, isArt, type ArtControl } from "@/lib/nailArt/catalog";
 
 import { TOPICS, type Topic } from "@/lib/whatsappLinks";
 export { TOPICS, type Topic };
@@ -27,9 +28,15 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => type
 function parseNail(v: unknown): NailDesign | null {
   if (!v || typeof v !== "object") return null;
   const n = v as Record<string, unknown>;
-  if (!oneOf(SHAPES, n.shape) || !oneOf(LENGTHS, n.length) || !oneOf(FINISHES, n.finish) || !oneOf(ARTS, n.art) || !oneOf(ACCESSORIES, n.accessory)) return null;
+  if (!oneOf(SHAPES, n.shape) || !oneOf(LENGTHS, n.length) || !oneOf(FINISHES, n.finish) || !isArt(n.art) || !oneOf(ACCESSORIES, n.accessory)) return null;
   if (typeof n.color !== "string" || !HEX.test(n.color) || typeof n.artColor !== "string" || !HEX.test(n.artColor)) return null;
-  return { shape: n.shape, length: n.length, finish: n.finish, art: n.art, accessory: n.accessory, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase() };
+  // art settings are optional (designs saved before the library have none) but must be in range when present
+  const num = (k: keyof typeof ART_RANGE) => { const v = n[k] ?? ART_DEFAULTS[k], [lo, hi] = ART_RANGE[k]; return typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null; };
+  const c2 = n.artColor2 ?? ART_DEFAULTS.artColor2, place = n.artPlace ?? ART_DEFAULTS.artPlace;
+  if (typeof c2 !== "string" || !HEX.test(c2) || !oneOf(ART_PLACES, place)) return null;
+  const st = { artSize: num("artSize"), artRotate: num("artRotate"), artDensity: num("artDensity"), glitter: num("glitter"), metal: num("metal"), decoSize: num("decoSize") };
+  if (Object.values(st).some((x) => x === null)) return null;
+  return { shape: n.shape, length: n.length, finish: n.finish, art: n.art, accessory: n.accessory, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), artColor2: c2.toUpperCase(), artPlace: place, ...(st as Record<keyof typeof st, number>) };
 }
 export function parseDesign(v: unknown): HandDesign | null {
   if (!v || typeof v !== "object") return null;
@@ -70,7 +77,23 @@ export const clockTime = (t: string) => { const [h, m] = t.split(":").map(Number
 const list = (a: string[], none = "None") => (a.length ? a.join(", ") : none);
 /** palette colours by name; a colour from the picker as "Custom colour #A1B2C3" so the salon can match it */
 const colour = (hex: string) => { const n = colourName(hex); return n.startsWith("#") ? `Custom colour ${n}` : n; };
-const fingerLine = (n: NailDesign) => [n.finish === "natural" ? "Bare nail" : `${colour(n.color)} ${FINISH_LABEL[n.finish].toLowerCase()}`, n.art !== "none" && (n.art === "french" ? "French tips" : `${ART_LABEL[n.art]} art`), n.accessory !== "none" && ACCESSORY_LABEL[n.accessory]].filter(Boolean).join(", ");
+/** "Cherry Blossom [FL-01]" */
+export const artTitle = (id: string) => { const a = artOf(id); return a ? `${a.name} [${a.code}]` : "Nail art"; };
+/** the settings a customer changed from the design's own defaults, for the stylist */
+export function artSettings(n: NailDesign) {
+  const a = artOf(n.art); if (!a) return [];
+  const on = (c: ArtControl) => a.controls.includes(c), out: string[] = [], L = a.look;
+  if (on("c1")) out.push(`colour ${colour(n.artColor)}`); if (on("c2")) out.push(`second colour ${colour(n.artColor2)}`);
+  if (on("size") && Math.abs(n.artSize - (L.size ?? 1)) > 0.01) out.push(`size ${n.artSize.toFixed(2)}x`);
+  if (on("rotate") && Math.round(n.artRotate) !== Math.round(L.rotate ?? 0)) out.push(`rotated ${Math.round(n.artRotate)}°`);
+  if (on("place") && n.artPlace !== (L.place ?? "center")) out.push(`placed at the ${n.artPlace}`);
+  if (on("density") && Math.abs(n.artDensity - (L.density ?? ART_DEFAULTS.artDensity)) > 0.01) out.push(`density ${Math.round(n.artDensity * 100)}%`);
+  if (on("glitter") && Math.abs(n.glitter - (L.glitter ?? ART_DEFAULTS.glitter)) > 0.01) out.push(`glitter ${Math.round(n.glitter * 100)}%`);
+  if (on("metal") && Math.abs(n.metal - (L.metal ?? ART_DEFAULTS.metal)) > 0.01) out.push(`metallic ${Math.round(n.metal * 100)}%`);
+  if (on("decoSize") && Math.abs(n.decoSize - (L.decoSize ?? 1)) > 0.01) out.push(`3D pieces ${n.decoSize.toFixed(2)}x`);
+  return out;
+}
+const fingerLine = (n: NailDesign) => { const st = artSettings(n); return [n.finish === "natural" ? "Bare nail" : `${colour(n.color)} ${FINISH_LABEL[n.finish].toLowerCase()}`, n.art !== "none" && `${artTitle(n.art)}${st.length ? ` (${st.join(", ")})` : ""}`, n.accessory !== "none" && ACCESSORY_LABEL[n.accessory]].filter(Boolean).join(", "); };
 
 export function topicMessage(t: Topic) {
   if (t === "book") return [HELLO, "", "I would like to book a nail appointment. Could you share your available times?", "", THANKS].join("\n");
@@ -87,7 +110,7 @@ export function designLines(d: HandDesign) {
     `Length: ${uniq(nails.map((n) => LENGTH_LABEL[n.length])).join(", ")}`,
     `Colour: ${list(uniq(painted.map((n) => colour(n.color))), "Bare nail")}`,
     `Finish: ${uniq(nails.map((n) => FINISH_LABEL[n.finish])).join(", ")}`,
-    `Nail Art: ${list(uniq(nails.filter((n) => n.art !== "none").map((n) => ART_LABEL[n.art])))}`,
+    `Nail Art: ${list(uniq(nails.filter((n) => n.art !== "none").map((n) => artTitle(n.art))))}`,
     `Accessories: ${list(uniq(nails.filter((n) => n.accessory !== "none").map((n) => ACCESSORY_LABEL[n.accessory])))}`,
     "",
     "FINGER CUSTOMIZATION",

@@ -1,10 +1,13 @@
 import * as THREE from "three";
-import { ARTS, type Accessory, type Art, type Finish, type NailDesign } from "@/data/nailOptions";
+import { ART_DEFAULTS, type Accessory, type Finish, type NailDesign } from "@/data/nailOptions";
+import { artOf } from "@/lib/nailArt/catalog";
+import type { NailShape } from "@/lib/nailGeometry";
+import { BLANK, BLANK_MAT, acquireArt, releaseArt, retainArt } from "./artTextures";
 
 /** A nail always holds two coats. `reveal` is how far coat B has been brushed over coat A. */
-export type Coat = Pick<NailDesign, "color" | "finish" | "art" | "artColor"> & { foil: boolean };
-export const coatOf = (d: NailDesign): Coat => ({ color: d.color, finish: d.finish, art: d.art, artColor: d.artColor, foil: d.accessory === "foil" });
-export const coatKey = (c: Coat) => `${c.color}|${c.finish}|${c.art}|${c.artColor}|${c.foil}`;
+export type Coat = Pick<NailDesign, "color" | "finish" | "art" | "artColor" | "artColor2" | "artSize" | "artRotate" | "artPlace" | "artDensity" | "glitter" | "metal"> & { foil: boolean };
+export const coatOf = (d: NailDesign): Coat => ({ ...ART_DEFAULTS, color: d.color, finish: d.finish, art: d.art, artColor: d.artColor, artColor2: d.artColor2 ?? ART_DEFAULTS.artColor2, artSize: d.artSize ?? 1, artRotate: d.artRotate ?? 0, artPlace: d.artPlace ?? "center", artDensity: d.artDensity ?? ART_DEFAULTS.artDensity, glitter: d.glitter ?? ART_DEFAULTS.glitter, metal: d.metal ?? ART_DEFAULTS.metal, foil: d.accessory === "foil" });
+export const coatKey = (c: Coat) => `${c.color}|${c.finish}|${c.art}|${c.artColor}|${c.foil}|${c.artColor2}|${c.artSize}|${c.artRotate}|${c.artPlace}|${c.artDensity}|${c.glitter}|${c.metal}`;
 
 const FIN: Record<Finish, number> = { natural: 0, glossy: 1, matte: 2, chrome: 3, glitter: 4, pearl: 5, cateye: 6, jelly: 7 };
 
@@ -12,7 +15,8 @@ const HEAD = /* glsl */ `
 varying vec4 vNail;
 uniform vec3 uCol[2]; uniform vec3 uArtCol[2]; uniform int uFin[2]; uniform int uArt[2]; uniform float uFoil[2];
 uniform float uReveal, uLen, uBed, uHw, uSeed; uniform vec3 uBedCol;
-float gR, gM, gCoat, gA; vec3 gN; float gWet;
+uniform sampler2D uMapA, uMapB, uMatA, uMatB; uniform float uArtOn[2], uGlit[2], uMetal[2]; uniform int uFx[2];
+float gR, gM, gCoat, gA; vec3 gN; float gWet; vec2 gH;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ float n=h1(p); return vec2(n,h1(p+n+7.1)); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }
@@ -53,7 +57,7 @@ void art(int k, vec2 p, float tip, vec3 ac, inout vec3 c, inout float metal, ino
     float bd=max(aa(.012-abs(p.y-edge)),aa(.011-length(vec2(fract(p.x*13.)-.5,(p.y-edge-.05)*13.)/13.))); float L=in_*max(lace,min(net,1.)*.45); L=max(L,bd); c=mix(c,ac,clamp(L,0.,1.)*.96); metal*=1.-L; rough=mix(rough,.4,L); }
   else if(k==7){ float ln=aa(.0085-abs(p.x+uHw*.30))*step(uBed*.42,p.y); float d=aa(.030-length(p-vec2(-uHw*.30,uBed*.30))); float d2=aa(.017-length(p-vec2(-uHw*.30,uBed*.17))); float g=max(ln,max(d,d2)); c=mix(c,ac,g); metal=mix(metal,1.,g); rough=mix(rough,.2,g); }
 }
-void coat(int i, vec2 p, float tip, vec3 V, vec3 N, out vec3 c, out float R, out float M, out float C, out float A, out vec3 dn){
+void coat(int i, vec2 p, float tip, vec3 V, vec3 N, out vec3 c, out float R, out float M, out float C, out float A, out vec3 dn, out vec2 dh){
   int f=uFin[i]; float al; vec3 b=bare(p,tip,al); vec3 k=uCol[i]; dn=vec3(0.); A=1.; float nv=clamp(dot(N,V),0.,1.);
   if(f==0){ c=b; R=.36; M=0.; C=.35; A=al; }
   else if(f==1){ c=k; R=.30; M=0.; C=1.; }
@@ -63,7 +67,22 @@ void coat(int i, vec2 p, float tip, vec3 V, vec3 N, out vec3 c, out float R, out
   else if(f==5){ float s=pow(1.-nv,1.5); vec3 ir=.5+.5*cos(6.283*(s*1.1+vec3(.0,.33,.62))); c=mix(k,vec3(1.,.95,.94),.45); c=mix(c,c*(.72+.55*ir),.55); R=.24; M=.38; C=.9; }
   else if(f==6){ vec2 q=p; float sh=(N.x-V.x)*.9+V.y*.25; float band=exp(-pow((q.x*.82+q.y*.16-uLen*.085+sh*.28)/(.105),2.)); float sp=vn(q*150.)*.5+.5*vn(q*70.); c=k*.28+ (k*1.5+.16)*band*(.65+.6*sp); R=.34; M=.55; C=1.; }
   else { c=mix(b,k,.62)*1.03; R=.16; M=0.; C=1.; A=mix(1.,.74,smoothstep(uBed+.05,uBed+.25,p.y)); }
-  art(uArt[i],p,tip,uArtCol[i],c,M,R);
+  art(uArt[i],p,tip,uArtCol[i],c,M,R); dh=vec2(0.);
+  // painted art from the library: colour, then metal / glitter / relief / bare from the material map
+  if(uArtOn[i]>.5){
+    vec2 uv=vec2(p.x/uHw*.5+.5,clamp(p.y/uLen,0.,1.)); vec4 T=i==0?texture2D(uMapA,uv):texture2D(uMapB,uv); vec4 Q=i==0?texture2D(uMatA,uv):texture2D(uMatB,uv);
+    float h0=Q.b, hx=(i==0?texture2D(uMatA,uv+dFdx(uv)).b:texture2D(uMatB,uv+dFdx(uv)).b)-h0, hy=(i==0?texture2D(uMatA,uv+dFdy(uv)).b:texture2D(uMatB,uv+dFdy(uv)).b)-h0; dh=vec2(hx,hy)*.016;
+    int fx=uFx[i];
+    if(fx==4){ c=mix(b,c,.58)*1.03; R=.14; M=0.; C=1.; A=mix(1.,.7,smoothstep(uBed+.05,uBed+.25,p.y)); }
+    if(fx==3||fx==5){ float wide=fx==5?.30:.10; float sh=(N.x-V.x)*.9+V.y*.25; float band=exp(-pow((p.x*.82+p.y*.16-uLen*.085+sh*.28)/wide,2.)); float sp=vn(p*(fx==5?220.:150.))*.5+.5*vn(p*70.); c=k*.26+(uArtCol[i]*1.45+.12)*band*(.6+.65*sp); R=fx==5?.5:.34; M=.5; C=fx==5?.25:1.; }
+    float keep=Q.a; c=mix(b,c,keep); R=mix(.36,R,keep); M*=keep; C=mix(.35,C,keep); A=mix(al,A,keep);
+    float m=Q.r*uMetal[i]; c=mix(c,mix(T.rgb,T.rgb*1.7+.03,m),T.a); M=mix(M,m,T.a); R=mix(R,mix(.28,.11,m),T.a);
+    float gg=Q.g*uGlit[i];
+    if(gg>.004){ for(int o=0;o<2;o++){ float s=o==0?21.:39.; vec3 q=cell(p*s+float(o)*7.+3.); vec2 r=h2(q.yz+uSeed+5.); float mk=smoothstep(.46,.36,q.x)*step(1.-gg*(o==0?.6:.8),r.x);
+      vec3 fc=mix(c,vec3(1.,.92,.8),.4+.3*r.y)*1.3; c=mix(c,fc,mk); M=mix(M,1.,mk); R=mix(R,.18,mk); dn=mix(dn,vec3(r-.5,0.)*1.1,mk); } }
+    if(fx==1){ float sh=max(m*T.a,gg); vec3 ir=.5+.5*cos(6.283*((1.-nv)*1.4+p.y*.9+p.x*.7+vec3(0.,.33,.67))); c=mix(c,c*(.45+1.1*ir),sh); }
+    if(fx==2){ float s2=pow(1.-nv,1.2); vec3 ir=.5+.5*cos(6.283*(s2*1.1+p.y*.35+vec3(0.,.33,.62))); c=mix(c,c*(.74+.52*ir),.6*max(T.a,.5)); }
+  }
   if(f==4){ for(int o=0;o<2;o++){ float s=o==0?17.:34.; vec3 q=cell(p*s+float(o)*11.); vec2 r=h2(q.yz+uSeed); float m=smoothstep(.46,.38,q.x)*step(o==0?.42:.3,r.x);
       vec3 fc=mix(k,mix(vec3(1.,.83,.62),vec3(1.),r.y),.62); c=mix(c,fc*1.1,m); M=mix(M,1.,m); R=mix(R,.2,m); dn=mix(dn,vec3(r-.5,0.)*1.15,m); } }
   if(uFoil[i]>.5){ vec2 q=p*vec2(5.2,4.4)+uSeed*2.3; float n=fbm(q+fbm(q*2.2)*1.3); vec3 ce=cell(p*9.+uSeed); float m=aa(n+.16*(h1(ce.yz)-.5)-.565)*smoothstep(.0,.05,tip); vec2 r=vec2(vn(p*38.),vn(p*38.+40.))-.5; c=mix(c,vec3(.95,.70,.36),m); M=mix(M,1.,m); R=mix(R,.26,m); dn=mix(dn,vec3(r,0.)*.8,m); }
@@ -71,20 +90,25 @@ void coat(int i, vec2 p, float tip, vec3 V, vec3 N, out vec3 c, out float R, out
 
 const MAP = /* glsl */ `
 { vec2 p=vNail.xy; float tip=vNail.z; vec3 V=normalize(vViewPosition), N0=normalize(vNormal);
-  vec3 cA,cB,nA,nB; float rA,mA,kA,aA,rB,mB,kB,aB; coat(0,p,tip,V,N0,cA,rA,mA,kA,aA,nA); gWet=0.;
-  if(uReveal>.001){ coat(1,p,tip,V,N0,cB,rB,mB,kB,aB,nB);
+  vec3 cA,cB,nA,nB; vec2 hA,hB; float rA,mA,kA,aA,rB,mB,kB,aB; coat(0,p,tip,V,N0,cA,rA,mA,kA,aA,nA,hA); gWet=0.;
+  if(uReveal>.001){ coat(1,p,tip,V,N0,cB,rB,mB,kB,aB,nB,hB);
     float front=mix(-.12,uLen+.16,uReveal); float d=front-p.y+.10*(1.-pow(p.x/uHw,2.))+.05*(vn(vec2(p.x*14.,uSeed))-.5); float t=uReveal>.999?1.:aa(d);
     gWet=uReveal>.999?0.:exp(-pow(max(d,0.)/.05,2.))*t; float thin=mix(.86,1.,uReveal>.999?1.:smoothstep(0.,.22,d)); t*=thin;
-    cA=mix(cA,cB,t); rA=mix(rA,rB,t); mA=mix(mA,mB,t); kA=mix(kA,kB,t); aA=mix(aA,aB,t); nA=mix(nA,nB,t); }
+    cA=mix(cA,cB,t); rA=mix(rA,rB,t); mA=mix(mA,mB,t); kA=mix(kA,kB,t); aA=mix(aA,aB,t); nA=mix(nA,nB,t); hA=mix(hA,hB,t); }
   float cut=smoothstep(-.02,.13,p.y)*smoothstep(1.02,.82,abs(p.x)/uHw*step(p.y,uBed)); cA*=mix(vec3(.90,.83,.80),vec3(1.),cut);
-  if(vNail.w>.5){ cA=mix(cA,vec3(.93,.84,.80),.35)*.8; mA*=.3; rA=max(rA,.4); kA=0.; nA*=0.; }
-  diffuseColor=vec4(cA,aA); gR=rA; gM=mA; gCoat=kA; gN=nA; }`;
+  if(vNail.w>.5){ cA=mix(cA,vec3(.93,.84,.80),.35)*.8; mA*=.3; rA=max(rA,.4); kA=0.; nA*=0.; hA*=0.; }
+  diffuseColor=vec4(cA,aA); gR=rA; gM=mA; gCoat=kA; gN=nA; gH=hA; }`;
+/** relief from the painted height map, the same construction three.js uses for bump maps */
+const BUMP = /* glsl */ `
+{ vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), R1=cross(sy,normal), R2=cross(normal,sx); float det=dot(sx,R1)*faceDirection; vec3 g=sign(det)*(gH.x*R1+gH.y*R2); normal=normalize(abs(det)*normal-g); }`;
 
-export function createNailMaterial(seed: number) {
+export function createNailMaterial(seed: number, finger = 0) {
   const two = <T,>(f: () => T) => [f(), f()];
   const U = {
     uCol: { value: two(() => new THREE.Color("#EBC3C1")) }, uArtCol: { value: two(() => new THREE.Color("#fff")) }, uFin: { value: [0, 0] }, uArt: { value: [0, 0] }, uFoil: { value: [0, 0] },
     uReveal: { value: 0 }, uLen: { value: 1 }, uBed: { value: 1 }, uHw: { value: 0.4 }, uSeed: { value: seed }, uBedCol: { value: new THREE.Color("#DDA092") },
+    uMapA: { value: BLANK as THREE.Texture }, uMapB: { value: BLANK as THREE.Texture }, uMatA: { value: BLANK_MAT as THREE.Texture }, uMatB: { value: BLANK_MAT as THREE.Texture },
+    uArtOn: { value: [0, 0] }, uGlit: { value: [0.7, 0.7] }, uMetal: { value: [0.85, 0.85] }, uFx: { value: [0, 0] },
   };
   const m = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.035, roughness: 0.3, transparent: true, ior: 1.5, envMapIntensity: 1.35 });
   m.onBeforeCompile = (s) => {
@@ -94,15 +118,32 @@ export function createNailMaterial(seed: number) {
       .replace("#include <common>", "#include <common>\n" + HEAD)
       .replace("#include <map_fragment>", MAP)
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nroughnessFactor=gR; metalnessFactor=gM;")
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=normalize(normal+gN);")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + BUMP + "\nnormal=normalize(normal+gN);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat=gCoat; material.clearcoatRoughness=mix(.05,.02,gWet);")
       .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\nradiance*=1.+gM*.95;");
   };
-  m.customProgramCacheKey = () => "bp-nail-1";
-  const setCoat = (i: 0 | 1, c: Coat) => {
-    U.uCol.value[i].set(c.color); U.uArtCol.value[i].set(c.artColor); U.uFin.value[i] = FIN[c.finish]; U.uArt.value[i] = ARTS.indexOf(c.art as Art); U.uFoil.value[i] = c.foil ? 1 : 0;
+  m.customProgramCacheKey = () => "bp-nail-2";
+  // what each coat holds: the coat itself and the painted texture it is using
+  const slot: { coat: Coat | null; key: string | null }[] = [{ coat: null, key: null }, { coat: null, key: null }];
+  const maps = [U.uMapA, U.uMapB], mats = [U.uMatA, U.uMatB];
+  /** `shape` is the nail the coat is painted for; painted designs need it to follow the outline */
+  const setCoat = (i: 0 | 1, c: Coat, shape?: NailShape) => {
+    const d = artOf(c.art);
+    U.uCol.value[i].set(c.color); U.uArtCol.value[i].set(c.artColor); U.uFin.value[i] = FIN[c.finish]; U.uArt.value[i] = d?.shader ?? 0; U.uFoil.value[i] = c.foil ? 1 : 0;
+    U.uFx.value[i] = d?.fx ?? 0; U.uGlit.value[i] = c.glitter; U.uMetal.value[i] = c.metal;
+    const t = shape ? acquireArt(c, shape, finger) : null; releaseArt(slot[i].key); slot[i] = { coat: c, key: t?.key ?? null };
+    maps[i].value = t?.map ?? BLANK; mats[i].value = t?.mat ?? BLANK_MAT; U.uArtOn.value[i] = t ? 1 : 0;
   };
-  return { material: m, U, setCoat };
+  /** coat B becomes coat A (the next coat is about to be brushed over it) */
+  const copyCoat = () => {
+    for (const v of [U.uFin, U.uArt, U.uFoil, U.uFx, U.uGlit, U.uMetal, U.uArtOn]) v.value[0] = v.value[1]; U.uCol.value[0].copy(U.uCol.value[1]); U.uArtCol.value[0].copy(U.uArtCol.value[1]);
+    releaseArt(slot[0].key); slot[0] = { ...slot[1] }; retainArt(slot[0].key);
+    maps[0].value = maps[1].value; mats[0].value = mats[1].value;
+  };
+  /** repaint for a nail whose shape or length has settled */
+  const refit = (shape: NailShape) => { for (const i of [0, 1] as const) { const c = slot[i].coat; if (c && artOf(c.art)?.draw) setCoat(i, c, shape); } };
+  const dispose = () => { releaseArt(slot[0].key); releaseArt(slot[1].key); slot[0].key = slot[1].key = null; m.dispose(); };
+  return { material: m, U, setCoat, copyCoat, refit, dispose };
 }
 export type NailMaterial = ReturnType<typeof createNailMaterial>;
 

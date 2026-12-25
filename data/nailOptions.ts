@@ -18,15 +18,23 @@ export const FINISHES = ["natural", "glossy", "matte", "chrome", "glitter", "pea
 export type Finish = (typeof FINISHES)[number];
 export const FINISH_LABEL: Record<Finish, string> = { natural: "Bare nail", glossy: "Glossy", matte: "Matte", chrome: "Chrome", glitter: "Glitter", pearl: "Pearl", cateye: "Cat eye", jelly: "Jelly" };
 
-export const ARTS = ["none", "french", "ombre", "floral", "marble", "abstract", "bridal", "minimal"] as const;
-export type Art = (typeof ARTS)[number];
-export const ART_LABEL: Record<Art, string> = { none: "None", french: "French tips", ombre: "Ombre", floral: "Floral", marble: "Marble", abstract: "Abstract", bridal: "Bridal lace", minimal: "Minimal" };
+/** Nail art is a design id from the catalog in lib/nailArt/catalog.ts ("none" for no art). */
+export type Art = string;
+/** The seven styles the site started with, kept as aliases so saved designs, collections and the story keep working. */
+export const LEGACY_ART: Record<string, string> = { french: "french-classic", ombre: "trend-ombre", floral: "floral-rose-garden", marble: "marble-white", abstract: "abstract-retro-waves", bridal: "bridal-ivory-lace", minimal: "minimal-fine-lines" };
+export const ART_PLACES = ["center", "tip", "base", "side"] as const;
+export type ArtPlace = (typeof ART_PLACES)[number];
+/** Per-nail art settings. Every design shows only the controls it uses (see `controls` in the catalog). */
+export interface ArtSettings { artColor2: string; artSize: number; artRotate: number; artPlace: ArtPlace; artDensity: number; glitter: number; metal: number; decoSize: number }
+export const ART_DEFAULTS: ArtSettings = { artColor2: "#C9A063", artSize: 1, artRotate: 0, artPlace: "center", artDensity: 0.6, glitter: 0.7, metal: 0.85, decoSize: 1 };
+/** allowed ranges, shared by the sliders and the server's validation */
+export const ART_RANGE = { artSize: [0.6, 1.6], artRotate: [-180, 180], artDensity: [0.15, 1], glitter: [0, 1], metal: [0, 1], decoSize: [0.6, 1.5] } as const;
 
 export const ACCESSORIES = ["none", "rhinestones", "pearls", "foil", "charms", "bow"] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
 export const ACCESSORY_LABEL: Record<Accessory, string> = { none: "None", rhinestones: "Rhinestones", pearls: "Pearls", foil: "Gold foil", charms: "Metal charms", bow: "Bow" };
 
-export interface NailDesign { shape: Shape; length: Length; color: string; finish: Finish; art: Art; artColor: string; accessory: Accessory }
+export interface NailDesign extends ArtSettings { shape: Shape; length: Length; color: string; finish: Finish; art: Art; artColor: string; accessory: Accessory }
 export type HandDesign = Record<Finger, NailDesign>;
 
 export const COLOURS = [
@@ -55,6 +63,6 @@ export const SKIN_TONES = [
 ] as const;
 export type SkinTone = (typeof SKIN_TONES)[number]["id"];
 
-export const nail = (d: Partial<NailDesign> = {}): NailDesign => ({ shape: "almond", length: "medium", color: "#EBC3C1", finish: "glossy", art: "none", artColor: "#FFFFFF", accessory: "none", ...d });
+export const nail = (d: Partial<NailDesign> = {}): NailDesign => ({ shape: "almond", length: "medium", color: "#EBC3C1", finish: "glossy", artColor: "#FFFFFF", accessory: "none", ...ART_DEFAULTS, ...d, art: LEGACY_ART[d.art ?? ""] ?? d.art ?? "none" });
 export const hand = (base: Partial<NailDesign>, over: Partial<Record<Finger, Partial<NailDesign>>> = {}): HandDesign =>
   Object.fromEntries(FINGERS.map((f) => [f, nail({ ...base, ...over[f] })])) as HandDesign;

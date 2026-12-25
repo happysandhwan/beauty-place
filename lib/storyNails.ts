@@ -24,7 +24,7 @@ function build(colour: string) {
   for (const [i, p] of steps) looks.push((l = set(l, i, p)));
   looks.push(FINGERS.map((f) => SIGNATURE[f])); return looks;
 }
-const BARE: Coat = { color: "#EBC3C1", finish: "natural", art: "none", artColor: "#fff", foil: false };
+const BARE: Coat = coatOf(nail({ color: "#EBC3C1", finish: "natural", artColor: "#FFFFFF" }));
 export interface NailFrame { a: Coat; b: Coat; reveal: number; accA: NailDesign["accessory"]; accB: NailDesign["accessory"]; accT: number }
 export function storyNail(i: number, colour: string): NailFrame {
   const L = build(colour), { polish, art } = stage.story, clamp = (x: number) => Math.min(1, Math.max(0, x)), h = stage.hero;

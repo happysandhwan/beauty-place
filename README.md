@@ -51,6 +51,19 @@ Safeguards: one order per request (a retried, doubled or repeated send returns t
 
 Setup: run `supabase/schema.sql` (it adds the `orders` table and the preview bucket), then set `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `WHATSAPP_NUMBER`, and **rebuild** (Next.js reads `NEXT_PUBLIC_*` values at build time). Without the Supabase values, orders still go to WhatsApp with a reference, but they are not stored and the picture has to be attached by hand. `/api/order` has a small per-instance rate limit; add a host-level limit for `/api/order` and `/api/preview` before launch.
 
+## Nail art library (Nail Studio)
+
+The Nail art tab holds 121 designs in 12 categories, all defined in one file: `lib/nailArt/catalog.ts`.
+Each design has a code the salon sees in WhatsApp (for example `FL-01`), its own look (base colour, finish, art colours), the settings the customer may change, and a price tier.
+
+- **Prices:** the tier amounts are in `data/pricing.ts` under `artTier`. French tiers are charged once per set; the others are charged per nail, for both hands.
+- **Adding a design:** add an entry to the catalog with a `draw` program written with the painter in `lib/nailArt/painter.ts`. The painter works in nail space, so the artwork follows each nail's shape and length.
+- **3D pieces:** a design with `decor` gets real 3D pieces from `ART_LAYOUT` in `components/three/NailDecorations.tsx`.
+- **Ready-made sets:** the 32 sets are in `data/artSets.ts`.
+- **Thumbnails:** library thumbnails are rendered by the site's single WebGL renderer, using the same material as the hand, and only when a card scrolls into view.
+- **Saved designs:** favourites and recently used designs stay on the customer's device.
+- **Old art names:** saved designs and collections that use the original art names (`french`, `floral`, and so on) are mapped to their library designs automatically.
+
 ## How the 3D works
 - `public/models/hand.glb`: a skinned adult hand (22 bones, 61k triangles, about 525 KB).
 - `lib/nailGeometry.ts`: one function describes the nail for any shape and length. Shapes interpolate, and extensions grow from nail beds measured on the skin.

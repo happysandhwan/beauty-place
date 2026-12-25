@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ACCESSORIES, ACCESSORY_LABEL, ARTS, ART_LABEL, FINGER_LABEL, FINISHES, FINISH_LABEL, LENGTHS, LENGTH_LABEL, PALETTES, SHAPES, SHAPE_LABEL, SKIN_TONES, colourName, type Finish } from "@/data/nailOptions";
+import { ACCESSORIES, ACCESSORY_LABEL, FINGER_LABEL, FINISHES, FINISH_LABEL, LENGTHS, LENGTH_LABEL, PALETTES, SHAPES, SHAPE_LABEL, SKIN_TONES, colourName, type Finish } from "@/data/nailOptions";
 import { PRICING, inr } from "@/data/pricing";
 import { NailGlyph } from "@/components/ui/NailGlyph";
 import { useNailStore } from "@/store/nailStore";
+import { ArtLibrary } from "./ArtLibrary";
 export const TABS = [{ id: "shape", label: "Shape" }, { id: "length", label: "Length" }, { id: "colour", label: "Colour" }, { id: "finish", label: "Finish" }, { id: "art", label: "Nail art" }, { id: "extras", label: "Accessories" }, { id: "skin", label: "Skin tone" }] as const;
 export type Tab = (typeof TABS)[number]["id"];
 
@@ -47,10 +48,10 @@ export function OptionPanel({ tab }: { tab: Tab }) {
       {tab === "length" && <div className="grid grid-cols-5 gap-1.5">{LENGTHS.map((v) => <button key={v} aria-pressed={is("length", v)} onClick={() => p({ length: v })} className="group flex flex-col items-center justify-end gap-1.5 rounded-2xl bg-white/45 pb-2 pt-3 text-[0.72rem] font-semibold shadow-[inset_0_0_0_1px_rgba(33,24,27,.07)] transition-all duration-300 hover:bg-white/80 aria-pressed:bg-burgundy aria-pressed:text-ivory"><NailGlyph shape={n.shape} length={v} box={63} fill={is("length", v) ? "#FAF7F2" : "none"} className="h-20 w-7" /><span>{v === "xl" ? "XL" : LENGTH_LABEL[v]}</span></button>)}</div>}
       {tab === "colour" && <Swatches title="Base colour" value={n.color} onPick={(h) => p(n.finish === "natural" ? { color: h, finish: "glossy" } : { color: h })} />}
       {tab === "finish" && <div className="grid grid-cols-2 gap-2">{FINISHES.map((v) => <Tile key={v} on={is("finish", v)} label={FINISH_LABEL[v]} sample={finishSample(v, n.color)} price={PRICING.finish[v] ? `+${inr(PRICING.finish[v]!)}` : "Included"} onClick={() => p({ finish: v })} />)}</div>}
-      {tab === "art" && <><div className="grid grid-cols-2 gap-2">{ARTS.map((v) => <Tile key={v} on={is("art", v)} label={ART_LABEL[v]} price={v === "none" ? undefined : v === "french" ? `+${inr(PRICING.frenchTips)}` : `+${inr(PRICING.nailArt)} a nail`} onClick={() => p({ art: v, ...(v !== "none" && n.finish === "natural" ? { finish: "glossy" as const } : {}) })} />)}</div>{n.art !== "none" && n.art !== "minimal" && <div className="mt-6"><Swatches title="Art colour" value={n.artColor} onPick={(h) => p({ artColor: h })} /></div>}</>}
+      {tab === "art" && <ArtLibrary />}
       {tab === "extras" && <div className="grid grid-cols-2 gap-2">{ACCESSORIES.map((v) => <Tile key={v} on={is("accessory", v)} label={ACCESSORY_LABEL[v]} price={PRICING.accessory[v] ? `+${inr(PRICING.accessory[v]!)} a nail` : undefined} onClick={() => p({ accessory: v })} />)}</div>}
       {tab === "skin" && <div className="grid grid-cols-3 gap-y-4">{SKIN_TONES.map((t) => <button key={t.id} aria-pressed={s.skin === t.id} onClick={() => s.setSkin(t.id)} className="group flex flex-col items-center gap-2 text-[0.8rem] font-semibold"><i className={`size-12 ${dot} ${s.skin === t.id ? "ring-2 ring-burgundy ring-offset-[3px] ring-offset-ivory" : ""}`} style={{ background: t.base }} />{t.name}</button>)}</div>}
-      {tab !== "skin" && s.selected !== "all" && <button onClick={s.applyToAll} className="link mt-5 text-[0.86rem]">Copy {FINGER_LABEL[s.selected].toLowerCase()} nail to all</button>}
+      {tab !== "skin" && tab !== "art" && s.selected !== "all" && <button onClick={s.applyToAll} className="link mt-5 text-[0.86rem]">Copy {FINGER_LABEL[s.selected].toLowerCase()} nail to all</button>}
     </div>
   );
 }

@@ -3,12 +3,13 @@
  * built from the configurator's own state, and the WhatsApp message. Pure code, shared by the order modal and app/api/order.
  * Nothing here is a fixed value: every label, colour and price comes from data/nailOptions, data/collections and lib/estimate.
  */
-import { ACCESSORY_LABEL, ART_LABEL, FINGERS, FINGER_LABEL, FINISH_LABEL, LENGTH_LABEL, SHAPE_LABEL, SKIN_TONES, colourName, type Finger, type HandDesign, type NailDesign, type SkinTone } from "@/data/nailOptions";
+import { ACCESSORY_LABEL, FINGERS, FINGER_LABEL, FINISH_LABEL, LENGTH_LABEL, SHAPE_LABEL, SKIN_TONES, colourName, type Finger, type HandDesign, type NailDesign, type SkinTone } from "@/data/nailOptions";
 import { COLLECTIONS } from "@/data/collections";
 import { PRICES_ARE_PLACEHOLDERS, inr } from "@/data/pricing";
 import { SALON } from "@/data/salonConfig";
 import { estimate, type Line } from "@/lib/estimate";
-import { cleanPhone, clockTime, dateInWindow, isValidName, isValidPhone, parseDesign } from "@/lib/whatsapp";
+import { artSettings, artTitle, cleanPhone, clockTime, dateInWindow, isValidName, isValidPhone, parseDesign } from "@/lib/whatsapp";
+import { artOf, artUses } from "@/lib/nailArt/catalog";
 
 /** Personal details travel only in a POST body to /api/order, never in a URL. */
 export interface OrderRequest {
@@ -54,16 +55,17 @@ export function parseOrder(raw: unknown, previewOk: (url: string) => boolean): {
 // ---------- the customization record (stored as JSON and used for the message)
 
 const uniq = <T,>(a: T[]) => [...new Set(a)];
-const same = (a: NailDesign, b: NailDesign) => a.shape === b.shape && a.length === b.length && a.finish === b.finish && a.art === b.art && a.accessory === b.accessory && a.color.toUpperCase() === b.color.toUpperCase() && (a.art === "none" || a.artColor.toUpperCase() === b.artColor.toUpperCase());
+const same = (a: NailDesign, b: NailDesign) => a.shape === b.shape && a.length === b.length && a.finish === b.finish && a.art === b.art && a.accessory === b.accessory && a.color.toUpperCase() === b.color.toUpperCase() && (a.art === "none" || (a.artColor.toUpperCase() === b.artColor.toUpperCase() && artSettings(a).join() === artSettings(b).join()));
 /** palette colours by name, plus the plain paints art is often done in; anything else from the picker is a custom colour, sent with its code */
 const PLAIN: Record<string, string> = { "#FFFFFF": "White", "#000000": "Black" };
 const swatch = (hex: string) => { const h = hex.toUpperCase(), n = colourName(h); return { name: n.startsWith("#") ? PLAIN[h] ?? "Custom colour" : n, hex: h }; };
-/** the studio offers no colour for minimal art (its fine lines are metallic), so none is reported for it */
-const tinted = (n: NailDesign) => n.art !== "none" && n.art !== "minimal";
+/** art colours are reported only for designs where the customer can choose them */
+const tinted = (n: NailDesign) => n.art !== "none" && artUses(n.art, "c1");
+const tinted2 = (n: NailDesign) => n.art !== "none" && artUses(n.art, "c2");
 
-export interface FingerRecord extends NailDesign { finger: Finger; label: string; shapeLabel: string; lengthLabel: string; colour: { name: string; hex: string } | null; finishLabel: string; artLabel: string | null; artColour: { name: string; hex: string } | null; accessoryLabel: string | null }
+export interface FingerRecord extends NailDesign { finger: Finger; label: string; shapeLabel: string; lengthLabel: string; colour: { name: string; hex: string } | null; finishLabel: string; artLabel: string | null; artCode: string | null; artColour: { name: string; hex: string } | null; artColour2: { name: string; hex: string } | null; artSettings: string[]; accessoryLabel: string | null }
 export interface Customization {
-  version: 1;
+  version: 2;
   collection: { id: string; ref: string; name: string; customised: boolean } | null;
   type: string; shapes: string[]; lengths: string[];
   baseColour: { name: string; hex: string } | null;
@@ -82,18 +84,18 @@ export function customization(design: HandDesign, skin: SkinTone, collectionId: 
   const c = collectionId ? COLLECTIONS.find((x) => x.id === collectionId) : undefined;
   const decorated = nails.filter((n) => n.art !== "none");
   return {
-    version: 1,
+    version: 2,
     collection: c ? { id: c.id, ref: c.ref, name: c.name, customised: !FINGERS.every((f) => same(design[f], c.design[f])) } : null,
     type: extended ? (painted.length ? "Nail extensions with gel polish" : "Nail extensions") : painted.length ? "Gel polish on natural nails" : "Natural nail care",
     shapes: uniq(nails.map((n) => SHAPE_LABEL[n.shape])), lengths: uniq(nails.map((n) => LENGTH_LABEL[n.length])),
     baseColour: colours[0] ? { name: colours[0].name, hex: colours[0].hex } : null, colours,
     finishes: uniq(nails.map((n) => FINISH_LABEL[n.finish])),
-    art: uniq(decorated.map((n) => ART_LABEL[n.art])),
-    artColours: uniq(decorated.filter(tinted).map((n) => n.artColor.toUpperCase())).map(swatch),
+    art: uniq(decorated.map((n) => artTitle(n.art))),
+    artColours: uniq([...decorated.filter(tinted).map((n) => n.artColor.toUpperCase()), ...decorated.filter(tinted2).map((n) => n.artColor2.toUpperCase())]).map(swatch),
     accessories: uniq(nails.filter((n) => n.accessory !== "none").map((n) => ACCESSORY_LABEL[n.accessory])),
     services: estimate(design).lines.map((l) => l.label),
     previewSkinTone: SKIN_TONES.find((s) => s.id === skin)?.name ?? skin,
-    fingers: FINGERS.map((f) => { const n = design[f]; return { finger: f, ...n, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), label: FINGER_LABEL[f], shapeLabel: SHAPE_LABEL[n.shape], lengthLabel: LENGTH_LABEL[n.length], colour: n.finish === "natural" ? null : swatch(n.color), finishLabel: FINISH_LABEL[n.finish], artLabel: n.art === "none" ? null : ART_LABEL[n.art], artColour: tinted(n) ? swatch(n.artColor) : null, accessoryLabel: n.accessory === "none" ? null : ACCESSORY_LABEL[n.accessory] }; }),
+    fingers: FINGERS.map((f) => { const n = design[f]; return { finger: f, ...n, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), label: FINGER_LABEL[f], shapeLabel: SHAPE_LABEL[n.shape], lengthLabel: LENGTH_LABEL[n.length], colour: n.finish === "natural" ? null : swatch(n.color), finishLabel: FINISH_LABEL[n.finish], artLabel: n.art === "none" ? null : artOf(n.art)?.name ?? null, artCode: artOf(n.art)?.code ?? null, artColour: tinted(n) ? swatch(n.artColor) : null, artColour2: tinted2(n) ? swatch(n.artColor2) : null, artSettings: artSettings(n).filter((x) => !x.startsWith("colour ") && !x.startsWith("second colour ")), accessoryLabel: n.accessory === "none" ? null : ACCESSORY_LABEL[n.accessory] }; }),
   };
 }
 
@@ -110,7 +112,8 @@ const named = (s: { name: string; hex: string }) => (s.name === "Custom colour" 
 
 function fingerLine(f: FingerRecord, uniformForm: boolean) {
   const parts = [f.colour ? `${named(f.colour)}, ${f.finishLabel}` : "Bare nail"];
-  if (f.artLabel) parts.push(f.artColour ? `${f.artLabel} in ${f.artColour.name === "Custom colour" ? f.artColour.hex : f.artColour.name}` : f.artLabel);
+  if (f.artLabel) { const cs = [f.artColour, f.artColour2].filter((x): x is { name: string; hex: string } => !!x).map((x) => (x.name === "Custom colour" ? x.hex : x.name));
+    parts.push(`${f.artLabel} [${f.artCode}]${cs.length ? ` in ${cs.join(" & ")}` : ""}${f.artSettings.length ? ` (${f.artSettings.join(", ")})` : ""}`); }
   if (f.accessoryLabel) parts.push(f.accessoryLabel);
   if (!uniformForm) parts.push(`${f.shapeLabel}, ${f.lengthLabel.toLowerCase()}`);
   return `${f.label}: ${parts.join(" · ")}`;
