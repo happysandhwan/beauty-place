@@ -56,7 +56,7 @@ export const colourName = (hex: string) => PALETTES.flatMap((p) => p.colours).fi
 
 export const SKIN_TONES = [
   { id: "porcelain", name: "Porcelain", base: "#DDBBA9", flush: "#CC8A7D", bed: "#F0C6BD" },
-  { id: "wheat", name: "Wheat", base: "#C89E87", flush: "#B47264", bed: "#EABDB0" },
+  { id: "wheat", name: "Wheat", base: "#C2957C", flush: "#AE6B5B", bed: "#E8B8AA" },
   { id: "honey", name: "Honey", base: "#AE8064", flush: "#95594A", bed: "#DEAA9B" },
   { id: "caramel", name: "Caramel", base: "#8E6048", flush: "#784238", bed: "#CF9A8A" },
   { id: "cocoa", name: "Cocoa", base: "#6E4330", flush: "#593027", bed: "#B98676" },

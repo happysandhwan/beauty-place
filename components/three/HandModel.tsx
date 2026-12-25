@@ -10,7 +10,7 @@ import { stage } from "@/lib/stage";
 import type { NailBed } from "@/lib/nailGeometry";
 import { createSkinMaterial } from "./NailMaterials";
 import { NailMesh } from "./NailMesh";
-import { Jewellery } from "./Jewellery";
+import { Ring, type RingKind, type Section } from "./Jewellery";
 
 /** degrees added to the sculpted rest pose: [flex, spread, twist] per joint. Negative flex straightens. */
 type Pose = Record<string, [number, number, number]>;
@@ -33,19 +33,66 @@ export const POSES: Record<"fan" | "drape" | "close", Pose> = {
 };
 const D = Math.PI / 180, e = new THREE.Euler(), q = new THREE.Quaternion();
 
+/**
+ * Softer, fuller proportions: skin is eased outwards along its normals, weighted by how much each vertex follows a bone.
+ * The first two finger segments and the back of the hand fill out; the nail segment is left exactly as sculpted, so
+ * every nail bed, shape and length still fits. Amounts are in bone units (a finger is about 1.5 across).
+ */
+const FULLER: [RegExp, number][] = [[/^finger\d-[12]$/, 0.11], [/^metacarpal/, 0.07], [/^wrist$/, 0.03]];
+function reshape(mesh: THREE.SkinnedMesh) {
+  const g = mesh.geometry; if (g.userData.fuller) return; g.userData.fuller = true;
+  const pos = g.attributes.position, nor = g.attributes.normal, ji = g.attributes.skinIndex, jw = g.attributes.skinWeight, bones = mesh.skeleton.bones;
+  const gain = bones.map((b) => FULLER.find(([re]) => re.test(b.name))?.[1] ?? 0);
+  const perMesh = new THREE.Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[0], mesh.bindMatrix).getMaxScaleOnAxis(), n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const k = jw.getX(i) * gain[ji.getX(i)] + jw.getY(i) * gain[ji.getY(i)] + jw.getZ(i) * gain[ji.getZ(i)] + jw.getW(i) * gain[ji.getW(i)];
+    if (k < 1e-4) continue;
+    n.fromBufferAttribute(nor, i).normalize().multiplyScalar(k / perMesh);
+    pos.setXYZ(i, pos.getX(i) + n.x, pos.getY(i) + n.y, pos.getZ(i) + n.z);
+  }
+  pos.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox();
+}
+
+/** the finger's cross-section `frac` of the way along a bone, measured from the (reshaped) skin in that bone's space */
+function measure(mesh: THREE.SkinnedMesh, bone: string, child: string, frac: number, bins = 48): Section {
+  const sk = mesh.skeleton, bi = sk.bones.findIndex((b) => b.name === bone), M = new THREE.Matrix4().multiplyMatrices(sk.boneInverses[bi], mesh.bindMatrix);
+  const y0 = sk.bones.find((b) => b.name === child)!.position.length() * frac, g = mesh.geometry, pos = g.attributes.position, ji = g.attributes.skinIndex, jw = g.attributes.skinWeight;
+  const v = new THREE.Vector3(), pts: [number, number][] = [];
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0; for (const c of [0, 1, 2, 3] as const) if (ji.getComponent(i, c) === bi) w += jw.getComponent(i, c);
+    if (w < 0.4) continue;
+    v.fromBufferAttribute(pos, i).applyMatrix4(M); if (Math.abs(v.y - y0) < 0.14) pts.push([v.x, v.z]);
+  }
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = new Array<number>(bins).fill(0);
+  for (const [x, z] of pts) { const a = (Math.atan2(x - cx, z - cz) + Math.PI * 2) % (Math.PI * 2), k = Math.floor((a / (Math.PI * 2)) * bins) % bins; r[k] = Math.max(r[k], Math.hypot(x - cx, z - cz)); }
+  for (let pass = 0; pass < bins && r.some((x) => !x); pass++) r.forEach((x, k) => { if (!x) { const a = r[(k + bins - 1) % bins], b = r[(k + 1) % bins]; r[k] = a && b ? (a + b) / 2 : a || b; } });
+  return { center: [cx, y0, cz], r };
+}
+
+/** the rings from the reference hand: a pavé turtle on the index, a tiger's eye on the middle finger and a wide silver band on the little finger */
+const RINGS: { bone: string; child: string; frac: number; kind: RingKind }[] = [
+  { bone: "finger2-1", child: "finger2-2", frac: 0.4, kind: "turtle" },
+  { bone: "finger3-1", child: "finger3-2", frac: 0.4, kind: "tigerEye" },
+  { bone: "finger5-1", child: "finger5-2", frac: 0.45, kind: "silverBand" },
+];
+
 export function HandModel() {
   const { scene } = useGLTF("/models/hand.glb", false, true);
   const [normal, mask, pores] = useTexture(["/textures/skin_normal.webp", "/textures/skin_mask.webp", "/textures/pores_normal.webp"]);
   const skin = useNailStore((s) => s.skin), root = useRef<THREE.Group>(null!);
 
-  const { bones, rest, mat } = useMemo(() => {
+  const { bones, rest, mat, rings } = useMemo(() => {
     for (const t of [normal, mask, pores]) { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; }
     const mat = createSkinMaterial({ normal, mask, pores }), bones: Record<string, THREE.Object3D> = {}, rest: Record<string, THREE.Quaternion> = {};
+    let hand: THREE.SkinnedMesh | null = null;
     scene.traverse((o) => {
-      if ((o as THREE.SkinnedMesh).isSkinnedMesh) { const m = o as THREE.SkinnedMesh; m.name = "Hand"; m.material = mat.material; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) { const m = o as THREE.SkinnedMesh; m.name = "Hand"; m.material = mat.material; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; hand = m; }
       else if ((o as THREE.Bone).isBone) { bones[o.name] = o; rest[o.name] = o.userData.rest ?? (o.userData.rest = o.quaternion.clone()); }
     });
-    return { bones, rest, mat };
+    const h = hand as THREE.SkinnedMesh | null; if (h) reshape(h);
+    const rings = h ? RINGS.map((r) => ({ ...r, section: measure(h, r.bone, r.child, r.frac) })) : [];
+    return { bones, rest, mat, rings };
   }, [scene, normal, mask, pores]);
 
   const tone = SKIN_TONES.find((t) => t.id === skin)!;
@@ -74,7 +121,7 @@ export function HandModel() {
     <group ref={root}>
       <primitive object={scene} />
       {(rig.nails as NailBed[]).map((bed, i) => <Fragment key={bed.name}>{createPortal(<NailMesh bed={bed} index={i} />, bones[bed.bone])}</Fragment>)}
-      {createPortal(<Jewellery section={rig.ring} stone />, bones[rig.ring.bone])}
+      {rings.map((r) => <Fragment key={r.kind}>{createPortal(<Ring section={r.section} kind={r.kind} />, bones[r.bone])}</Fragment>)}
     </group>
   );
 }
