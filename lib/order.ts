@@ -9,7 +9,7 @@ import { PRICES_ARE_PLACEHOLDERS, inr } from "@/data/pricing";
 import { SALON } from "@/data/salonConfig";
 import { estimate, type Line } from "@/lib/estimate";
 import { artSettings, artTitle, cleanPhone, clockTime, dateInWindow, isValidName, isValidPhone, parseDesign } from "@/lib/whatsapp";
-import { artOf, artUses } from "@/lib/nailArt/catalog";
+import { artOf, artUses, controlLabel } from "@/lib/nailArt/catalog";
 
 /** Personal details travel only in a POST body to /api/order, never in a URL. */
 export interface OrderRequest {
@@ -62,6 +62,9 @@ const swatch = (hex: string) => { const h = hex.toUpperCase(), n = colourName(h)
 /** art colours are reported only for designs where the customer can choose them */
 const tinted = (n: NailDesign) => n.art !== "none" && artUses(n.art, "c1");
 const tinted2 = (n: NailDesign) => n.art !== "none" && artUses(n.art, "c2");
+const tinted3 = (n: NailDesign) => n.art !== "none" && artUses(n.art, "c3");
+/** the first two art colours have their own fields; the rest of the settings (including a third colour) are listed */
+const colourSetting = (n: NailDesign) => { const a = artOf(n.art); return [a?.labels?.c1 ? `${controlLabel(a, "c1").toLowerCase()} ` : "colour ", `${controlLabel(a, "c2").toLowerCase()} `]; };
 
 export interface FingerRecord extends NailDesign { finger: Finger; label: string; shapeLabel: string; lengthLabel: string; colour: { name: string; hex: string } | null; finishLabel: string; artLabel: string | null; artCode: string | null; artColour: { name: string; hex: string } | null; artColour2: { name: string; hex: string } | null; artSettings: string[]; accessoryLabel: string | null }
 export interface Customization {
@@ -91,11 +94,11 @@ export function customization(design: HandDesign, skin: SkinTone, collectionId: 
     baseColour: colours[0] ? { name: colours[0].name, hex: colours[0].hex } : null, colours,
     finishes: uniq(nails.map((n) => FINISH_LABEL[n.finish])),
     art: uniq(decorated.map((n) => artTitle(n.art))),
-    artColours: uniq([...decorated.filter(tinted).map((n) => n.artColor.toUpperCase()), ...decorated.filter(tinted2).map((n) => n.artColor2.toUpperCase())]).map(swatch),
+    artColours: uniq([...decorated.filter(tinted).map((n) => n.artColor.toUpperCase()), ...decorated.filter(tinted2).map((n) => n.artColor2.toUpperCase()), ...decorated.filter(tinted3).map((n) => n.artColor3.toUpperCase())]).map(swatch),
     accessories: uniq(nails.filter((n) => n.accessory !== "none").map((n) => ACCESSORY_LABEL[n.accessory])),
     services: estimate(design).lines.map((l) => l.label),
     previewSkinTone: SKIN_TONES.find((s) => s.id === skin)?.name ?? skin,
-    fingers: FINGERS.map((f) => { const n = design[f]; return { finger: f, ...n, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), label: FINGER_LABEL[f], shapeLabel: SHAPE_LABEL[n.shape], lengthLabel: LENGTH_LABEL[n.length], colour: n.finish === "natural" ? null : swatch(n.color), finishLabel: FINISH_LABEL[n.finish], artLabel: n.art === "none" ? null : artOf(n.art)?.name ?? null, artCode: artOf(n.art)?.code ?? null, artColour: tinted(n) ? swatch(n.artColor) : null, artColour2: tinted2(n) ? swatch(n.artColor2) : null, artSettings: artSettings(n).filter((x) => !x.startsWith("colour ") && !x.startsWith("second colour ")), accessoryLabel: n.accessory === "none" ? null : ACCESSORY_LABEL[n.accessory] }; }),
+    fingers: FINGERS.map((f) => { const n = design[f]; return { finger: f, ...n, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), label: FINGER_LABEL[f], shapeLabel: SHAPE_LABEL[n.shape], lengthLabel: LENGTH_LABEL[n.length], colour: n.finish === "natural" ? null : swatch(n.color), finishLabel: FINISH_LABEL[n.finish], artLabel: n.art === "none" ? null : artOf(n.art)?.name ?? null, artCode: artOf(n.art)?.code ?? null, artColour: tinted(n) ? swatch(n.artColor) : null, artColour2: tinted2(n) ? swatch(n.artColor2) : null, artSettings: artSettings(n).filter((x) => !colourSetting(n).some((k) => x.startsWith(k))), accessoryLabel: n.accessory === "none" ? null : ACCESSORY_LABEL[n.accessory] }; }),
   };
 }
 

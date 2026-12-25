@@ -20,10 +20,17 @@ export const ART_CATEGORIES = [
   { id: "chrome", label: "Chrome & metallic", code: "CH" }, { id: "minimal", label: "Minimal", code: "MN" }, { id: "trending", label: "Trending", code: "TR" },
   { id: "marble", label: "Marble", code: "MB" }, { id: "glitter", label: "Glitter", code: "GL" }, { id: "abstract", label: "Abstract", code: "AB" },
   { id: "cute", label: "Cute & playful", code: "CU" }, { id: "premium", label: "Premium 3D art", code: "3D" }, { id: "seasonal", label: "Seasonal & festive", code: "SF" },
+  // the curated salon collections (lib/nailArt/curated.ts)
+  { id: "glitter-ombre", label: "Glitter Ombre", code: "GO" }, { id: "butterfly", label: "Butterfly", code: "BF" }, { id: "luxury-french", label: "Luxury French", code: "LF" },
+  { id: "hearts", label: "Hearts & Romance", code: "HR" }, { id: "matte", label: "Matte Luxury", code: "ML" }, { id: "swirls", label: "Swirls & Ribbons", code: "SR" },
+  { id: "bridal-collection", label: "Bridal Collection", code: "BC" }, { id: "korean", label: "Korean Nail Art", code: "KR" }, { id: "premium-floral", label: "Premium Floral", code: "PF" },
+  { id: "luxury-stone", label: "Luxury Stone", code: "LS" },
 ] as const;
 export type ArtCategory = (typeof ART_CATEGORIES)[number]["id"];
-export type ArtControl = "c1" | "c2" | "size" | "rotate" | "place" | "density" | "glitter" | "metal" | "decoSize";
-export const CONTROL_LABEL: Record<ArtControl, string> = { c1: "Art colour", c2: "Second colour", size: "Pattern size", rotate: "Rotation", place: "Placement", density: "Density", glitter: "Glitter", metal: "Metallic shine", decoSize: "3D piece size" };
+export type ArtControl = "c1" | "c2" | "c3" | "size" | "rotate" | "place" | "density" | "glitter" | "metal" | "decoSize" | "line" | "depth" | "fade" | "finish";
+export const CONTROL_LABEL: Record<ArtControl, string> = { c1: "Art colour", c2: "Second colour", c3: "Accent colour", size: "Pattern size", rotate: "Pattern angle", place: "Placement", density: "Density", glitter: "Glitter", metal: "Metallic shine", decoSize: "3D piece size", line: "Line thickness", depth: "French tip depth", fade: "Gradient intensity", finish: "Gloss or matte" };
+/** a control's name for one design (a design can call its first colour "Tip colour", its accent "Glitter colour", and so on) */
+export const controlLabel = (d: ArtDesign | null, c: ArtControl) => d?.labels?.[c] ?? CONTROL_LABEL[c];
 /** price tiers; the amounts live in data/pricing.ts */
 export type ArtTier = "french" | "frenchLuxe" | "standard" | "detailed" | "premium";
 export const TIER_LABEL: Record<ArtTier, string> = { french: "French tips", frenchLuxe: "Luxe French tips", standard: "Nail art", detailed: "Detailed nail art", premium: "Premium 3D nail art" };
@@ -35,39 +42,22 @@ export type Occasion = (typeof OCCASIONS)[number];
 /** live shader effects: 1 holographic, 2 iridescent pearl, 3 cat eye, 4 jelly glass, 5 velvet */
 export type ArtFx = 0 | 1 | 2 | 3 | 4 | 5;
 
-export interface ArtLook { base: string; c1: string; c2: string; finish?: "glossy" | "matte"; size?: number; density?: number; glitter?: number; metal?: number; decoSize?: number; place?: "center" | "tip" | "base" | "side"; rotate?: number }
+export interface ArtLook { base: string; c1: string; c2: string; c3?: string; finish?: "glossy" | "matte" | "jelly"; size?: number; density?: number; glitter?: number; metal?: number; decoSize?: number; place?: "center" | "tip" | "base" | "side"; rotate?: number; line?: number; depth?: number; fade?: number }
 export interface ArtDesign {
   id: string; code: string; name: string; note: string; cat: ArtCategory; tier: ArtTier;
   tags: string[]; tones: Tone[]; occasions: Occasion[]; shapes: Shape[];
   look: ArtLook; controls: ArtControl[];
   draw?: Draw; shader?: number; fx?: ArtFx; decor?: string;
+  /** sparkle size in the shader: 1 is regular glitter, 2-3 is micro glitter */
+  grain?: number;
+  /** names for this design's controls, where the generic ones would be vague */
+  labels?: Partial<Record<ArtControl, string>>;
+  /** the curated collection it belongs to, if any (see lib/nailArt/curated.ts) */
+  collection?: string;
 }
 
-// ---------- helpers for the drawing programs
-const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const TAU = Math.PI * 2;
-/** a field painted pixel by pixel; `f` returns [hex-ish rgb array, alpha, metal?, glitter?, height?] */
-function field(p: Pen, f: (x: number, y: number) => [number[], number, number?, number?, number?] | null) {
-  p.pixels((x, y, o) => { const r = f(x, y); if (!r) return; const [c, a, m, g, h] = r; o.r = c[0]; o.g = c[1]; o.b = c[2]; o.a = a; o.m = m ?? 0; o.gl = g ?? 0; o.h = h ?? 0; });
-}
-const lerp3 = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-/** veined stone: soft clouds, fine veins and optional gold veins */
-function stone(p: Pen, o: { vein: string; cloud?: string; gold?: string; scale?: number; warp?: number; cloudA?: number; veinA?: number; metal?: number }) {
-  const V = rgb(o.vein), C = rgb(o.cloud ?? o.vein), G = o.gold ? rgb(o.gold) : null, sc = (o.scale ?? 1.15) / p.size, wp = o.warp ?? 2.6, s = p.seed * 3.7;
-  field(p, (x, y) => {
-    const qx = x * sc + s, qy = y * sc * 0.8, wx = fbm(qx + 1.7, qy, 1, 3), wy = fbm(qx + 9.2, qy + 3, 2, 3), v = fbm(qx * 1.1 + wx * wp, qy * 1.1 + wy * wp, 3, 4), e = Math.abs(v - 0.5);
-    const soft = ss(0.14, 0, e) * (o.cloudA ?? 0.45), vein = ss(0.02, 0.004, e) * ss(0.25, 0.6, noise(qx * 2 + 4, qy * 2, 5)) * (o.veinA ?? 1);
-    let col = lerp3(C, V, vein / Math.max(1e-3, vein + soft * (1 - vein))), a = soft + vein - soft * vein, m = 0;
-    if (G) { const e2 = Math.abs(fbm(qx * 0.9 + wy * 2.2 + 20, qy * 0.9 + wx * 2.2, 7, 3) - 0.47), gv = ss(0.011, 0.004, e2) * ss(0.35, 0.55, noise(qx * 2 + 8, qy * 2, 9)); if (gv > 0.01) { col = lerp3(col, G, gv); a = Math.max(a, gv); m = gv * (o.metal ?? 1); } }
-    return a > 0.004 ? [col, a, m, 0, m * 0.25] : null;
-  });
-}
-/** full-cover metal in the art colour, with a soft travelling sheen baked in */
-function chrome(p: Pen, c: string, opt: { ripple?: number } = {}) {
-  p.fill(p.full(), { c: p.lg(-1, p.L, 1, 0, [[0, lighten(c, 0.35)], [0.35, c], [0.55, darken(c, 0.18)], [0.75, lighten(c, 0.2)], [1, c]]), m: 1 });
-  if (opt.ripple) for (const [x, y] of p.scatter(p.count(3, 9), { min: 0.35 })) { const r = 0.16 + p.rand() * 0.2, b = P.circle(x, y, r); p.dome(b, x, y, r, opt.ripple); }
-}
-const tipDepth = (p: Pen, k = 0.36) => Math.max(0.12, Math.min(p.L * 0.45, (0.24 + (p.L - p.bed) * 0.28) * p.size * (k / 0.36)));
+import { TAU, chrome, field, lerp3, ss, stone, tipDepth } from "./kit";
+import { CURATED_CATEGORIES, CURATED_DESIGNS, CURATED_REUSE } from "./curated";
 
 // ---------- the library
 type Spec = Omit<ArtDesign, "code" | "cat" | "tier" | "shapes" | "tags"> & { tier?: ArtTier; shapes?: Shape[]; tags?: string[] };
@@ -355,7 +345,11 @@ const SEASONAL = cat("seasonal", "detailed", [
     draw: (p) => p.motif(() => M.mandala(p, 0, 0, 1.05, p.c1, 1, 0, 4)) },
 ]);
 
-export const ART_DESIGNS: ArtDesign[] = [...FRENCH, ...FLORAL, ...BRIDAL, ...CHROME, ...MINIMAL, ...TRENDING, ...MARBLE, ...GLITTER, ...ABSTRACT, ...CUTE, ...PREMIUM, ...SEASONAL];
+// the seven existing designs that also belong to a curated collection carry it as a tag (and keep their own codes)
+for (const d of [...FLORAL, ...BRIDAL, ...CHROME, ...TRENDING, ...MARBLE, ...PREMIUM]) { const c = CURATED_REUSE[d.id]; if (c && !d.tags.includes(c)) { d.tags = [...d.tags, c]; d.collection = c; } }
+export const ART_DESIGNS: ArtDesign[] = [...FRENCH, ...FLORAL, ...BRIDAL, ...CHROME, ...MINIMAL, ...TRENDING, ...MARBLE, ...GLITTER, ...ABSTRACT, ...CUTE, ...PREMIUM, ...SEASONAL, ...CURATED_DESIGNS];
+/** the curated collections, each with its ten designs (new and existing) */
+export const COLLECTION_IDS = CURATED_CATEGORIES.map((c) => c.id);
 export const ART_BY_ID: Record<string, ArtDesign> = Object.fromEntries(ART_DESIGNS.map((d) => [d.id, d]));
 export const artOf = (id: string): ArtDesign | null => ART_BY_ID[id] ?? null;
 export const isArt = (id: unknown): id is string => typeof id === "string" && (id === "none" || id in ART_BY_ID);
@@ -363,13 +357,15 @@ export const isArt = (id: unknown): id is string => typeof id === "string" && (i
 export const artUses = (id: string, c: ArtControl) => !!artOf(id)?.controls.includes(c);
 /** the library tabs: special lists first, then categories */
 export const LIBRARY_TABS = [
-  { id: "all", label: "All" }, { id: "trending", label: "Trending" }, { id: "bridal", label: "Bridal" }, { id: "minimal", label: "Minimal" }, { id: "french", label: "French" },
+  { id: "all", label: "All" }, { id: "new", label: "New arrivals" }, { id: "trending", label: "Trending" }, { id: "luxe", label: "Premium designs" },
+  ...CURATED_CATEGORIES.map((c) => ({ id: c.id, label: c.label })),
+  { id: "bridal", label: "Bridal" }, { id: "minimal", label: "Minimal" }, { id: "french", label: "French" },
   { id: "floral", label: "Floral" }, { id: "chrome", label: "Chrome" }, { id: "glitter", label: "Glitter" }, { id: "premium", label: "Premium 3D" },
   { id: "marble", label: "Marble" }, { id: "abstract", label: "Abstract" }, { id: "cute", label: "Cute" }, { id: "seasonal", label: "Festive" },
   { id: "recent", label: "Recently used" }, { id: "fav", label: "Favourites" },
 ] as const;
 export type LibraryTab = (typeof LIBRARY_TABS)[number]["id"];
 /** a design belongs to a tab by category or by tag (Trending and Bridal also gather designs from other categories) */
-export const inTab = (d: ArtDesign, t: string) => t === "all" || d.cat === t || d.tags.includes(t);
+export const inTab = (d: ArtDesign, t: string) => t === "all" || d.cat === t || d.tags.includes(t) || (t === "luxe" && (d.tier === "premium" || d.tier === "frenchLuxe" || !!d.decor));
 export const searchArt = (q: string) => { const s = q.trim().toLowerCase(); if (!s) return ART_DESIGNS; return ART_DESIGNS.filter((d) => [d.name, d.code, d.note, ART_CATEGORIES.find((c) => c.id === d.cat)!.label, ...d.tags, ...d.tones, ...d.occasions].some((v) => v.toLowerCase().includes(s))); };
 export { SILVER };

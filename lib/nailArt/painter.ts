@@ -27,7 +27,8 @@ export interface ArtFrame {
   hw: (y: number) => number;
 }
 export type Place = "center" | "tip" | "base" | "side";
-export interface ArtParams { c1: string; c2: string; base: string; size: number; rotate: number; place: Place; density: number; seed: number }
+/** c3, line (thickness), depth (French tip depth) and fade (gradient intensity) are optional so older callers keep working */
+export interface ArtParams { c1: string; c2: string; base: string; size: number; rotate: number; place: Place; density: number; seed: number; c3?: string; line?: number; depth?: number; fade?: number }
 /**
  * c: paint (a colour or a gradient), a: opacity, m: metalness, g: glitter amount, h: relief height,
  * w: stroke width (strokes instead of filling), bare: removes the polish instead of painting
@@ -104,12 +105,15 @@ export const ART_RES = 96;
 export class Pen {
   readonly W: number; readonly H: number; readonly L: number; readonly bed: number;
   readonly c1: string; readonly c2: string; readonly base: string; readonly size: number; readonly rot: number; readonly place: Place; readonly density: number; readonly seed: number;
+  /** third paint, line thickness multiplier, tip depth multiplier, gradient intensity 0..1 */
+  readonly c3: string; readonly lw: number; readonly depth: number; readonly fade: number;
   readonly rand: () => number;
   readonly col: CanvasRenderingContext2D; private mg: CanvasRenderingContext2D; private ht: CanvasRenderingContext2D; private br: CanvasRenderingContext2D;
   private base0: DOMMatrix; private m: DOMMatrix; private stack: DOMMatrix[] = [];
   constructor(readonly frame: ArtFrame, prm: ArtParams, cv: HTMLCanvasElement[]) {
     this.W = ART_RES * 2; this.H = cv[0].height; this.L = frame.L; this.bed = frame.bed;
     ({ c1: this.c1, c2: this.c2, base: this.base, size: this.size, place: this.place, density: this.density, seed: this.seed } = prm); this.rot = (prm.rotate * Math.PI) / 180;
+    this.c3 = prm.c3 ?? "#FFFFFF"; this.lw = prm.line ?? 1; this.depth = prm.depth ?? 1; this.fade = prm.fade ?? 0.7;
     this.rand = rng(prm.seed * 7919 + 13);
     const ctx = (c: HTMLCanvasElement) => c.getContext("2d", { willReadFrequently: true })!;
     [this.col, this.mg, this.ht, this.br] = cv.map(ctx);

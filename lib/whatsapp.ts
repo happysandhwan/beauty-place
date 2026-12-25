@@ -10,7 +10,7 @@ import { SALON } from "@/data/salonConfig";
 import { inr } from "@/data/pricing";
 import { estimate } from "@/lib/estimate";
 import { describeForm } from "@/lib/describe";
-import { artOf, isArt, type ArtControl } from "@/lib/nailArt/catalog";
+import { ART_CATEGORIES, artOf, controlLabel, isArt, type ArtControl } from "@/lib/nailArt/catalog";
 
 import { TOPICS, type Topic } from "@/lib/whatsappLinks";
 export { TOPICS, type Topic };
@@ -32,11 +32,11 @@ function parseNail(v: unknown): NailDesign | null {
   if (typeof n.color !== "string" || !HEX.test(n.color) || typeof n.artColor !== "string" || !HEX.test(n.artColor)) return null;
   // art settings are optional (designs saved before the library have none) but must be in range when present
   const num = (k: keyof typeof ART_RANGE) => { const v = n[k] ?? ART_DEFAULTS[k], [lo, hi] = ART_RANGE[k]; return typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null; };
-  const c2 = n.artColor2 ?? ART_DEFAULTS.artColor2, place = n.artPlace ?? ART_DEFAULTS.artPlace;
-  if (typeof c2 !== "string" || !HEX.test(c2) || !oneOf(ART_PLACES, place)) return null;
-  const st = { artSize: num("artSize"), artRotate: num("artRotate"), artDensity: num("artDensity"), glitter: num("glitter"), metal: num("metal"), decoSize: num("decoSize") };
+  const c2 = n.artColor2 ?? ART_DEFAULTS.artColor2, c3 = n.artColor3 ?? ART_DEFAULTS.artColor3, place = n.artPlace ?? ART_DEFAULTS.artPlace;
+  if (typeof c2 !== "string" || !HEX.test(c2) || typeof c3 !== "string" || !HEX.test(c3) || !oneOf(ART_PLACES, place)) return null;
+  const st = { artSize: num("artSize"), artRotate: num("artRotate"), artDensity: num("artDensity"), glitter: num("glitter"), metal: num("metal"), decoSize: num("decoSize"), artLine: num("artLine"), artDepth: num("artDepth"), artFade: num("artFade") };
   if (Object.values(st).some((x) => x === null)) return null;
-  return { shape: n.shape, length: n.length, finish: n.finish, art: n.art, accessory: n.accessory, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), artColor2: c2.toUpperCase(), artPlace: place, ...(st as Record<keyof typeof st, number>) };
+  return { shape: n.shape, length: n.length, finish: n.finish, art: n.art, accessory: n.accessory, color: n.color.toUpperCase(), artColor: n.artColor.toUpperCase(), artColor2: c2.toUpperCase(), artColor3: c3.toUpperCase(), artPlace: place, ...(st as Record<keyof typeof st, number>) };
 }
 export function parseDesign(v: unknown): HandDesign | null {
   if (!v || typeof v !== "object") return null;
@@ -78,12 +78,16 @@ const list = (a: string[], none = "None") => (a.length ? a.join(", ") : none);
 /** palette colours by name; a colour from the picker as "Custom colour #A1B2C3" so the salon can match it */
 const colour = (hex: string) => { const n = colourName(hex); return n.startsWith("#") ? `Custom colour ${n}` : n; };
 /** "Cherry Blossom [FL-01]" */
-export const artTitle = (id: string) => { const a = artOf(id); return a ? `${a.name} [${a.code}]` : "Nail art"; };
+/** "Silver Heart French [HR-02, Hearts & Romance]": the name, the design ID and, for curated designs, the collection */
+export const artTitle = (id: string) => { const a = artOf(id); if (!a) return "Nail art"; const c = a.collection ? ART_CATEGORIES.find((x) => x.id === a.collection)?.label : null; return `${a.name} [${a.code}${c ? `, ${c}` : ""}]`; };
 /** the settings a customer changed from the design's own defaults, for the stylist */
 export function artSettings(n: NailDesign) {
   const a = artOf(n.art); if (!a) return [];
-  const on = (c: ArtControl) => a.controls.includes(c), out: string[] = [], L = a.look;
-  if (on("c1")) out.push(`colour ${colour(n.artColor)}`); if (on("c2")) out.push(`second colour ${colour(n.artColor2)}`);
+  const on = (c: ArtControl) => a.controls.includes(c), out: string[] = [], L = a.look, name = (c: ArtControl) => controlLabel(a, c).toLowerCase();
+  if (on("c1")) out.push(`${a.labels?.c1 ? name("c1") : "colour"} ${colour(n.artColor)}`); if (on("c2")) out.push(`${name("c2")} ${colour(n.artColor2)}`); if (on("c3")) out.push(`${name("c3")} ${colour(n.artColor3)}`);
+  if (on("line") && Math.abs(n.artLine - (L.line ?? 1)) > 0.01) out.push(`lines ${n.artLine.toFixed(2)}x`);
+  if (on("depth") && Math.abs(n.artDepth - (L.depth ?? 1)) > 0.01) out.push(`tip depth ${n.artDepth.toFixed(2)}x`);
+  if (on("fade") && Math.abs(n.artFade - (L.fade ?? ART_DEFAULTS.artFade)) > 0.01) out.push(`gradient ${Math.round(n.artFade * 100)}%`);
   if (on("size") && Math.abs(n.artSize - (L.size ?? 1)) > 0.01) out.push(`size ${n.artSize.toFixed(2)}x`);
   if (on("rotate") && Math.round(n.artRotate) !== Math.round(L.rotate ?? 0)) out.push(`rotated ${Math.round(n.artRotate)}°`);
   if (on("place") && n.artPlace !== (L.place ?? "center")) out.push(`placed at the ${n.artPlace}`);

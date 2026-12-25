@@ -10,6 +10,7 @@ import { useNailStore } from "@/store/nailStore";
 import { COLLECTIONS } from "@/data/collections";
 import { ART_DESIGNS } from "@/lib/nailArt/catalog";
 import { estimate } from "@/lib/estimate";
+import { artPatch } from "@/lib/nailArt/apply";
 import { useMedia } from "@/lib/hooks";
 import { HandModel } from "./HandModel";
 import { StudioLighting } from "./StudioLighting";
@@ -38,7 +39,7 @@ function Bridge() {
       const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d")!.drawImage(gl.domElement, 0, 0);
       gl.setPixelRatio(dpr); gl.setSize(size.x, size.y, false); cam.position.copy(pos); cam.quaternion.copy(rot); cam.aspect = asp; cam.zoom = zm; if (view) cam.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height); cam.updateProjectionMatrix(); gl.render(scene, cam); return c;
     };
-    if (process.env.NODE_ENV !== "production" || location.search.includes("lab")) (window as unknown as Record<string, unknown>).__bp = { stage, bridge, story: useStoryStore, nails: useNailStore, collections: COLLECTIONS, art: ART_DESIGNS, estimate, gl, scene, camera };
+    if (process.env.NODE_ENV !== "production" || location.search.includes("lab")) (window as unknown as Record<string, unknown>).__bp = { stage, bridge, story: useStoryStore, nails: useNailStore, collections: COLLECTIONS, art: ART_DESIGNS, artPatch, estimate, gl, scene, camera };
     const id = requestAnimationFrame(() => requestAnimationFrame(() => useStoryStore.getState().set({ ready: true }))); return () => cancelAnimationFrame(id);
   }, [gl, scene, camera, invalidate]);
   return null;

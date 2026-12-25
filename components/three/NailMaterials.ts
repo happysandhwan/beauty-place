@@ -5,9 +5,9 @@ import type { NailShape } from "@/lib/nailGeometry";
 import { BLANK, BLANK_MAT, acquireArt, releaseArt, retainArt } from "./artTextures";
 
 /** A nail always holds two coats. `reveal` is how far coat B has been brushed over coat A. */
-export type Coat = Pick<NailDesign, "color" | "finish" | "art" | "artColor" | "artColor2" | "artSize" | "artRotate" | "artPlace" | "artDensity" | "glitter" | "metal"> & { foil: boolean };
-export const coatOf = (d: NailDesign): Coat => ({ ...ART_DEFAULTS, color: d.color, finish: d.finish, art: d.art, artColor: d.artColor, artColor2: d.artColor2 ?? ART_DEFAULTS.artColor2, artSize: d.artSize ?? 1, artRotate: d.artRotate ?? 0, artPlace: d.artPlace ?? "center", artDensity: d.artDensity ?? ART_DEFAULTS.artDensity, glitter: d.glitter ?? ART_DEFAULTS.glitter, metal: d.metal ?? ART_DEFAULTS.metal, foil: d.accessory === "foil" });
-export const coatKey = (c: Coat) => `${c.color}|${c.finish}|${c.art}|${c.artColor}|${c.foil}|${c.artColor2}|${c.artSize}|${c.artRotate}|${c.artPlace}|${c.artDensity}|${c.glitter}|${c.metal}`;
+export type Coat = Pick<NailDesign, "color" | "finish" | "art" | "artColor" | "artColor2" | "artColor3" | "artSize" | "artRotate" | "artPlace" | "artDensity" | "glitter" | "metal" | "artLine" | "artDepth" | "artFade"> & { foil: boolean };
+export const coatOf = (d: NailDesign): Coat => ({ ...ART_DEFAULTS, color: d.color, finish: d.finish, art: d.art, artColor: d.artColor, artColor2: d.artColor2 ?? ART_DEFAULTS.artColor2, artColor3: d.artColor3 ?? ART_DEFAULTS.artColor3, artSize: d.artSize ?? 1, artRotate: d.artRotate ?? 0, artPlace: d.artPlace ?? "center", artDensity: d.artDensity ?? ART_DEFAULTS.artDensity, glitter: d.glitter ?? ART_DEFAULTS.glitter, metal: d.metal ?? ART_DEFAULTS.metal, artLine: d.artLine ?? 1, artDepth: d.artDepth ?? 1, artFade: d.artFade ?? ART_DEFAULTS.artFade, foil: d.accessory === "foil" });
+export const coatKey = (c: Coat) => `${c.color}|${c.finish}|${c.art}|${c.artColor}|${c.foil}|${c.artColor2}|${c.artColor3}|${c.artSize}|${c.artRotate}|${c.artPlace}|${c.artDensity}|${c.glitter}|${c.metal}|${c.artLine}|${c.artDepth}|${c.artFade}`;
 
 const FIN: Record<Finish, number> = { natural: 0, glossy: 1, matte: 2, chrome: 3, glitter: 4, pearl: 5, cateye: 6, jelly: 7 };
 
@@ -15,7 +15,7 @@ const HEAD = /* glsl */ `
 varying vec4 vNail;
 uniform vec3 uCol[2]; uniform vec3 uArtCol[2]; uniform int uFin[2]; uniform int uArt[2]; uniform float uFoil[2];
 uniform float uReveal, uLen, uBed, uHw, uSeed; uniform vec3 uBedCol;
-uniform sampler2D uMapA, uMapB, uMatA, uMatB; uniform float uArtOn[2], uGlit[2], uMetal[2]; uniform int uFx[2];
+uniform sampler2D uMapA, uMapB, uMatA, uMatB; uniform float uArtOn[2], uGlit[2], uMetal[2], uGrain[2]; uniform int uFx[2];
 float gR, gM, gCoat, gA; vec3 gN; float gWet; vec2 gH;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ float n=h1(p); return vec2(n,h1(p+n+7.1)); }
@@ -76,10 +76,12 @@ void coat(int i, vec2 p, float tip, vec3 V, vec3 N, out vec3 c, out float R, out
     if(fx==4){ c=mix(b,c,.58)*1.03; R=.14; M=0.; C=1.; A=mix(1.,.7,smoothstep(uBed+.05,uBed+.25,p.y)); }
     if(fx==3||fx==5){ float wide=fx==5?.30:.10; float sh=(N.x-V.x)*.9+V.y*.25; float band=exp(-pow((p.x*.82+p.y*.16-uLen*.085+sh*.28)/wide,2.)); float sp=vn(p*(fx==5?220.:150.))*.5+.5*vn(p*70.); c=k*.26+(uArtCol[i]*1.45+.12)*band*(.6+.65*sp); R=fx==5?.5:.34; M=.5; C=fx==5?.25:1.; }
     float keep=Q.a; c=mix(b,c,keep); R=mix(.36,R,keep); M*=keep; C=mix(.35,C,keep); A=mix(al,A,keep);
-    float m=Q.r*uMetal[i]; c=mix(c,mix(T.rgb,T.rgb*1.7+.03,m),T.a); M=mix(M,m,T.a); R=mix(R,mix(.28,.11,m),T.a);
+    // paint on a matte base stays matte (metal leaf and lines still shine)
+    float m=Q.r*uMetal[i]; c=mix(c,mix(T.rgb,T.rgb*1.7+.03,m),T.a); M=mix(M,m,T.a); R=mix(R,mix(f==2?.6:.28,.11,m),T.a);
     float gg=Q.g*uGlit[i];
-    if(gg>.004){ for(int o=0;o<2;o++){ float s=o==0?21.:39.; vec3 q=cell(p*s+float(o)*7.+3.); vec2 r=h2(q.yz+uSeed+5.); float mk=smoothstep(.46,.36,q.x)*step(1.-gg*(o==0?.6:.8),r.x);
-      vec3 fc=mix(c,vec3(1.,.92,.8),.4+.3*r.y)*1.3; c=mix(c,fc,mk); M=mix(M,1.,mk); R=mix(R,.18,mk); dn=mix(dn,vec3(r-.5,0.)*1.1,mk); } }
+    // uGrain makes the sparkle finer (micro glitter) without changing how much of it there is
+    if(gg>.004){ for(int o=0;o<2;o++){ float s=(o==0?21.:39.)*uGrain[i]; vec3 q=cell(p*s+float(o)*7.+3.); vec2 r=h2(q.yz+uSeed+5.); float mk=smoothstep(.46,.36,q.x)*step(1.-gg*(o==0?.6:.8),r.x);
+      vec3 fc=mix(c,vec3(1.,.92,.8),.4+.3*r.y)*1.3; c=mix(c,fc,mk); M=mix(M,1.,mk); R=mix(R,.18,mk); dn=mix(dn,vec3(r-.5,0.)*1.1/(uGrain[i]*uGrain[i]),mk); } }
     if(fx==1){ float sh=max(m*T.a,gg); vec3 ir=.5+.5*cos(6.283*((1.-nv)*1.4+p.y*.9+p.x*.7+vec3(0.,.33,.67))); c=mix(c,c*(.45+1.1*ir),sh); }
     if(fx==2){ float s2=pow(1.-nv,1.2); vec3 ir=.5+.5*cos(6.283*(s2*1.1+p.y*.35+vec3(0.,.33,.62))); c=mix(c,c*(.74+.52*ir),.6*max(T.a,.5)); }
   }
@@ -108,7 +110,7 @@ export function createNailMaterial(seed: number, finger = 0) {
     uCol: { value: two(() => new THREE.Color("#EBC3C1")) }, uArtCol: { value: two(() => new THREE.Color("#fff")) }, uFin: { value: [0, 0] }, uArt: { value: [0, 0] }, uFoil: { value: [0, 0] },
     uReveal: { value: 0 }, uLen: { value: 1 }, uBed: { value: 1 }, uHw: { value: 0.4 }, uSeed: { value: seed }, uBedCol: { value: new THREE.Color("#DDA092") },
     uMapA: { value: BLANK as THREE.Texture }, uMapB: { value: BLANK as THREE.Texture }, uMatA: { value: BLANK_MAT as THREE.Texture }, uMatB: { value: BLANK_MAT as THREE.Texture },
-    uArtOn: { value: [0, 0] }, uGlit: { value: [0.7, 0.7] }, uMetal: { value: [0.85, 0.85] }, uFx: { value: [0, 0] },
+    uArtOn: { value: [0, 0] }, uGlit: { value: [0.7, 0.7] }, uMetal: { value: [0.85, 0.85] }, uGrain: { value: [1, 1] }, uFx: { value: [0, 0] },
   };
   const m = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.035, roughness: 0.3, transparent: true, ior: 1.5, envMapIntensity: 1.35 });
   m.onBeforeCompile = (s) => {
@@ -122,7 +124,7 @@ export function createNailMaterial(seed: number, finger = 0) {
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat=gCoat; material.clearcoatRoughness=mix(.05,.02,gWet);")
       .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\nradiance*=1.+gM*.95;");
   };
-  m.customProgramCacheKey = () => "bp-nail-2";
+  m.customProgramCacheKey = () => "bp-nail-3";
   // what each coat holds: the coat itself and the painted texture it is using
   const slot: { coat: Coat | null; key: string | null }[] = [{ coat: null, key: null }, { coat: null, key: null }];
   const maps = [U.uMapA, U.uMapB], mats = [U.uMatA, U.uMatB];
@@ -130,13 +132,13 @@ export function createNailMaterial(seed: number, finger = 0) {
   const setCoat = (i: 0 | 1, c: Coat, shape?: NailShape) => {
     const d = artOf(c.art);
     U.uCol.value[i].set(c.color); U.uArtCol.value[i].set(c.artColor); U.uFin.value[i] = FIN[c.finish]; U.uArt.value[i] = d?.shader ?? 0; U.uFoil.value[i] = c.foil ? 1 : 0;
-    U.uFx.value[i] = d?.fx ?? 0; U.uGlit.value[i] = c.glitter; U.uMetal.value[i] = c.metal;
+    U.uFx.value[i] = d?.fx ?? 0; U.uGlit.value[i] = c.glitter; U.uMetal.value[i] = c.metal; U.uGrain.value[i] = d?.grain ?? 1;
     const t = shape ? acquireArt(c, shape, finger) : null; releaseArt(slot[i].key); slot[i] = { coat: c, key: t?.key ?? null };
     maps[i].value = t?.map ?? BLANK; mats[i].value = t?.mat ?? BLANK_MAT; U.uArtOn.value[i] = t ? 1 : 0;
   };
   /** coat B becomes coat A (the next coat is about to be brushed over it) */
   const copyCoat = () => {
-    for (const v of [U.uFin, U.uArt, U.uFoil, U.uFx, U.uGlit, U.uMetal, U.uArtOn]) v.value[0] = v.value[1]; U.uCol.value[0].copy(U.uCol.value[1]); U.uArtCol.value[0].copy(U.uArtCol.value[1]);
+    for (const v of [U.uFin, U.uArt, U.uFoil, U.uFx, U.uGlit, U.uMetal, U.uGrain, U.uArtOn]) v.value[0] = v.value[1]; U.uCol.value[0].copy(U.uCol.value[1]); U.uArtCol.value[0].copy(U.uArtCol.value[1]);
     releaseArt(slot[0].key); slot[0] = { ...slot[1] }; retainArt(slot[0].key);
     maps[0].value = maps[1].value; mats[0].value = mats[1].value;
   };

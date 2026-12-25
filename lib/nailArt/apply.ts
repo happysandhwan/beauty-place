@@ -8,12 +8,12 @@ export function artPatch(d: ArtDesign | null, current?: NailDesign, keep = false
   if (!d) return { art: "none" };
   const L = d.look;
   const look = keep && current ? (current.finish === "natural" ? { finish: "glossy" as const } : {}) : { color: L.base, finish: L.finish ?? "glossy" };
-  return { art: d.id, artColor: L.c1, artColor2: L.c2, artSize: L.size ?? 1, artRotate: L.rotate ?? 0, artPlace: L.place ?? "center", artDensity: L.density ?? ART_DEFAULTS.artDensity, glitter: L.glitter ?? ART_DEFAULTS.glitter, metal: L.metal ?? ART_DEFAULTS.metal, decoSize: L.decoSize ?? 1, ...look };
+  return { art: d.id, artColor: L.c1, artColor2: L.c2, artColor3: L.c3 ?? ART_DEFAULTS.artColor3, artSize: L.size ?? 1, artRotate: L.rotate ?? 0, artPlace: L.place ?? "center", artDensity: L.density ?? ART_DEFAULTS.artDensity, glitter: L.glitter ?? ART_DEFAULTS.glitter, metal: L.metal ?? ART_DEFAULTS.metal, decoSize: L.decoSize ?? 1, artLine: L.line ?? 1, artDepth: L.depth ?? 1, artFade: L.fade ?? ART_DEFAULTS.artFade, ...look };
 }
 /** a set, finger by finger */
 export function setPatch(s: ArtSet, f: Finger, current: NailDesign): Partial<NailDesign> {
   const n = s.fingers[f], d = artOf(n.art);
-  return { ...artPatch(d, current), ...(n.base ? { color: n.base } : {}), ...(n.c1 ? { artColor: n.c1 } : {}), ...(n.c2 ? { artColor2: n.c2 } : {}), ...(n.finish ? { finish: n.finish } : {}), ...(n.accessory ? { accessory: n.accessory } : {}), ...(s.shape ? { shape: s.shape } : {}), ...(s.length ? { length: s.length } : {}) };
+  return { ...artPatch(d, current), ...(n.base ? { color: n.base } : {}), ...(n.c1 ? { artColor: n.c1 } : {}), ...(n.c2 ? { artColor2: n.c2 } : {}), ...(n.c3 ? { artColor3: n.c3 } : {}), ...(n.density !== undefined ? { artDensity: n.density } : {}), ...(n.finish ? { finish: n.finish } : {}), ...(n.accessory ? { accessory: n.accessory } : {}), ...(s.shape ? { shape: s.shape } : {}), ...(s.length ? { length: s.length } : {}) };
 }
 export const setById = (id: string) => ART_SETS.find((s) => s.id === id) ?? null;
 

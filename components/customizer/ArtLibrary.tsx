@@ -6,7 +6,7 @@ import { Check, ClipboardPaste, Copy, Eraser, Heart, LayoutGrid, Redo2, RotateCc
 import { ART_PLACES, ART_RANGE, FINGERS, FINGER_LABEL, PALETTES, SHAPES, SHAPE_LABEL, colourName, type Finger, type NailDesign } from "@/data/nailOptions";
 import { ART_SETS, type ArtSet } from "@/data/artSets";
 import { PRICING, inr } from "@/data/pricing";
-import { ART_CATEGORIES, ART_DESIGNS, COMPLEXITY, CONTROL_LABEL, LIBRARY_TABS, OCCASIONS, TONES, artOf, inTab, searchArt, type ArtControl, type ArtDesign, type Tone } from "@/lib/nailArt/catalog";
+import { ART_CATEGORIES, ART_DESIGNS, COMPLEXITY, LIBRARY_TABS, controlLabel, OCCASIONS, TONES, artOf, inTab, searchArt, type ArtControl, type ArtDesign, type Tone } from "@/lib/nailArt/catalog";
 import { artPatch, setPatch, surprise } from "@/lib/nailArt/apply";
 import { requestThumb } from "@/lib/nailArt/thumbs";
 import { lockScroll } from "@/components/layout/SmoothScroll";
@@ -128,8 +128,8 @@ function filterList(base: ArtDesign[], tab: string, fav: string[], recent: strin
 function ArtControls({ d, n, fingers }: { d: ArtDesign; n: NailDesign; fingers: Finger[] }) {
   const s = useNailStore(), set = (p: Partial<NailDesign>, k: string) => s.patchFingers(fingers.length ? fingers : [s.selected === "all" ? "index" : s.selected], p, `art-${k}`);
   const has = (c: ArtControl) => d.controls.includes(c);
-  const slider = (c: ArtControl, key: "artSize" | "artRotate" | "artDensity" | "glitter" | "metal" | "decoSize", fmt: (v: number) => string, step = 0.01) => has(c) && (
-    <label key={c} className="block"><span className="mb-1 flex justify-between text-[0.76rem] font-semibold"><span>{CONTROL_LABEL[c]}</span><span className="tabular-nums text-mute">{fmt(n[key])}</span></span>
+  const slider = (c: ArtControl, key: keyof typeof ART_RANGE, fmt: (v: number) => string, step = 0.01) => has(c) && (
+    <label key={c} className="block"><span className="mb-1 flex justify-between text-[0.76rem] font-semibold"><span>{controlLabel(d, c)}</span><span className="tabular-nums text-mute">{fmt(n[key])}</span></span>
       <input type="range" min={ART_RANGE[key][0]} max={ART_RANGE[key][1]} step={step} value={n[key]} onChange={(e) => set({ [key]: Number(e.target.value) }, key)} className="w-full accent-burgundy" /></label>
   );
   return (
@@ -139,11 +139,16 @@ function ArtControls({ d, n, fingers }: { d: ArtDesign; n: NailDesign; fingers: 
         <span className="min-w-0"><span className="flex items-center gap-1.5 text-[0.7rem] font-semibold text-mute"><SlidersHorizontal size={12} />{d.code} · {ART_CATEGORIES.find((c) => c.id === d.cat)!.label}</span><span className="block truncate text-[1.05rem] font-semibold leading-tight">{d.name}</span><span className="block text-[0.72rem] text-mute">{artPrice(d)} · {COMPLEXITY[d.tier]}{fingers.length > 1 ? ` · editing ${fingers.length} nails` : ""}</span></span>
       </div>
       <div className="space-y-3.5">
-        {has("c1") && <ColourRow label={CONTROL_LABEL.c1} value={n.artColor} onPick={(h) => set({ artColor: h }, "c1")} />}
-        {has("c2") && <ColourRow label={CONTROL_LABEL.c2} value={n.artColor2} onPick={(h) => set({ artColor2: h }, "c2")} />}
+        {has("c1") && <ColourRow label={controlLabel(d, "c1")} value={n.artColor} onPick={(h) => set({ artColor: h }, "c1")} />}
+        {has("c2") && <ColourRow label={controlLabel(d, "c2")} value={n.artColor2} onPick={(h) => set({ artColor2: h }, "c2")} />}
+        {has("c3") && <ColourRow label={controlLabel(d, "c3")} value={n.artColor3} onPick={(h) => set({ artColor3: h }, "c3")} />}
+        {has("finish") && <div><p className="mb-1 text-[0.76rem] font-semibold">{controlLabel(d, "finish")}</p><div className="grid grid-cols-2 gap-1">{(["glossy", "matte"] as const).map((f) => <button key={f} aria-pressed={n.finish === f} onClick={() => set({ finish: f }, "finish")} className="min-h-8 rounded-full text-[0.74rem] font-semibold shadow-[inset_0_0_0_1px_rgba(33,24,27,.1)] aria-pressed:bg-ink aria-pressed:text-ivory">{f === "glossy" ? "Gel gloss" : "Matte"}</button>)}</div></div>}
+        {slider("depth", "artDepth", (v) => `${v.toFixed(2)}×`)}
+        {slider("line", "artLine", (v) => `${v.toFixed(2)}×`)}
+        {slider("fade", "artFade", (v) => `${Math.round(v * 100)}%`)}
         {slider("size", "artSize", (v) => `${v.toFixed(2)}×`)}
         {slider("rotate", "artRotate", (v) => `${Math.round(v)}°`, 1)}
-        {has("place") && <div><p className="mb-1 text-[0.76rem] font-semibold">{CONTROL_LABEL.place}</p><div className="grid grid-cols-4 gap-1">{ART_PLACES.map((p) => <button key={p} aria-pressed={n.artPlace === p} onClick={() => set({ artPlace: p }, "place")} className="min-h-8 rounded-full text-[0.74rem] font-semibold capitalize shadow-[inset_0_0_0_1px_rgba(33,24,27,.1)] aria-pressed:bg-ink aria-pressed:text-ivory aria-pressed:shadow-none">{p}</button>)}</div></div>}
+        {has("place") && <div><p className="mb-1 text-[0.76rem] font-semibold">{controlLabel(d, "place")}</p><div className="grid grid-cols-4 gap-1">{ART_PLACES.map((p) => <button key={p} aria-pressed={n.artPlace === p} onClick={() => set({ artPlace: p }, "place")} className="min-h-8 rounded-full text-[0.74rem] font-semibold capitalize shadow-[inset_0_0_0_1px_rgba(33,24,27,.1)] aria-pressed:bg-ink aria-pressed:text-ivory aria-pressed:shadow-none">{p}</button>)}</div></div>}
         {slider("density", "artDensity", (v) => `${Math.round(v * 100)}%`)}
         {slider("glitter", "glitter", (v) => `${Math.round(v * 100)}%`)}
         {slider("metal", "metal", (v) => `${Math.round(v * 100)}%`)}

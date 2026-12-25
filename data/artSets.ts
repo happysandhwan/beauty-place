@@ -4,7 +4,7 @@ import type { Finger, Length, NailDesign, Shape } from "./nailOptions";
  * optionally, its own base colour and art colours; anything left out comes from the design itself.
  * Applying a set is one undoable step and every nail stays editable afterwards.
  */
-export interface SetNail { art: string; base?: string; c1?: string; c2?: string; finish?: NailDesign["finish"]; accessory?: NailDesign["accessory"] }
+export interface SetNail { art: string; base?: string; c1?: string; c2?: string; c3?: string; density?: number; finish?: NailDesign["finish"]; accessory?: NailDesign["accessory"] }
 export interface ArtSet { id: string; name: string; note: string; shape?: Shape; length?: Length; fingers: Record<Finger, SetNail> }
 const f = (thumb: SetNail | string, index: SetNail | string, middle: SetNail | string, ring: SetNail | string, pinky: SetNail | string): Record<Finger, SetNail> => {
   const n = (x: SetNail | string): SetNail => (typeof x === "string" ? { art: x } : x); return { thumb: n(thumb), index: n(index), middle: n(middle), ring: n(ring), pinky: n(pinky) };
@@ -42,4 +42,13 @@ export const ART_SETS: ArtSet[] = [
   { id: "sunset-aura", name: "Sunset Aura", note: "Coral, pink and gold light.", shape: "almond", length: "medium", fingers: f({ art: "trend-aura", c1: "#F2A65A", base: "#F9D9C9" }, { art: "glitter-sparkle-ombre", c1: "#F2A65A", c2: "#E0559A" }, { art: "abstract-fluid", c1: "#E0559A", c2: "#F2A65A" }, "french-rainbow", { art: "trend-aura", c1: "#E0559A", base: "#F9D9C9" }) },
   { id: "butterfly-garden", name: "Butterfly Garden", note: "Painted and 3D butterflies among daisies.", shape: "almond", length: "medium", fingers: f("cute-butterflies", "floral-mini-daisy", "p3d-butterflies", { art: "cute-butterflies", c1: "#B9A7D3", c2: "#FFFFFF" }, "minimal-micro-flowers") },
   { id: "champagne-toast", name: "Champagne Toast", note: "Gold leaf, fireworks and clusters.", shape: "almond", length: "long", fingers: f("bridal-champagne-gold", "season-new-year", { art: "glitter-fade", base: "#EDD8C2" }, { art: "p3d-diamond-clusters", base: "#EDD8C2" }, "chrome-mirror-gold") },
+  // the curated collections
+  { id: "silver-heart-french", name: "Silver Heart French Set", note: "Silver French, double black curves, silver glitter and mini black hearts.", shape: "coffin", length: "long", fingers: f({ art: "lf-micro-glitter-french", c1: "#DADDE3" }, { art: "hr-silver-heart-french", density: 0.15 }, { art: "glitter-full", base: "#C9CDD3", c1: "#E6E9EE", c2: "#E6E9EE" }, { art: "hr-silver-heart-french", density: 1 }, { art: "hr-silver-heart-french", density: 0.15 }) },
+  { id: "burgundy-ribbon-set", name: "Burgundy Ribbon Set", note: "Ribbon French, burgundy waves and a silver micro tip.", shape: "almond", length: "long", fingers: f("lf-burgundy-ribbon", "sr-burgundy-waves", { art: "glitter-full", base: "#6A0E22", c1: "#DADDE3", c2: "#DADDE3" }, "lf-burgundy-ribbon", "lf-micro-glitter-french") },
+  { id: "mocha-gold-set", name: "Matte Mocha Gold Set", note: "Velvet nudes and mocha parted by gold.", shape: "square", length: "medium", fingers: f("ml-matte-mocha-gold", "ml-nude-gold-divide", "ml-dusty-rose-gold", "ml-matte-mocha-gold", "ml-cream-caramel") },
+  { id: "rose-gold-butterfly-set", name: "Rose Gold Butterfly Set", note: "Iridescent wings and rose gold fades.", shape: "almond", length: "short", fingers: f("bf-rose-gold-wings", "go-rose-gold-fade", "bf-rose-gold-wings", "bf-pink-fairy-wings", "go-rose-gold-fade") },
+  { id: "silver-snow-set", name: "Silver Snow Set", note: "Silver ombre, frost and a crystal cluster.", shape: "almond", length: "long", fingers: f("go-silver-snow", "go-diamond-frost", "lf-micro-glitter-french", "go-silver-snow", "bc-crystal-wedding") },
+  { id: "seoul-jelly-set", name: "Seoul Jelly Set", note: "Jelly, glass, aura and chrome.", shape: "almond", length: "medium", fingers: f("kr-jelly-pink", "kr-glass-strawberry", "kr-soft-blue-glass", "kr-aurora-chrome", "kr-peach-aura") },
+  { id: "maharani-bride-set", name: "Maharani Bride Set", note: "Kundan, mehndi, paisley and pearls.", shape: "almond", length: "long", fingers: f("bc-royal-kundan", "bc-golden-mehndi", "bc-bridal-red-gold", "bc-traditional-maroon", "bc-pearl-princess") },
+  { id: "porcelain-gold-set", name: "Porcelain & Gold Set", note: "Blue porcelain, white gold marble and silk.", shape: "oval", length: "medium", fingers: f("pf-blue-porcelain", "ls-white-gold-marble", "pf-blue-porcelain", "lf-golden-edge", "sr-white-silk") },
 ];

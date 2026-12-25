@@ -9,7 +9,7 @@ import { paint, type ArtFrame, type Pt } from "@/lib/nailArt/painter";
 import type { NailShape } from "@/lib/nailGeometry";
 
 /** the parts of a coat that change the painting (glitter and metal are live shader settings, not part of the paint) */
-export interface ArtPaint { art: string; color: string; artColor: string; artColor2: string; artSize: number; artRotate: number; artPlace: "center" | "tip" | "base" | "side"; artDensity: number }
+export interface ArtPaint { art: string; color: string; artColor: string; artColor2: string; artColor3: string; artSize: number; artRotate: number; artPlace: "center" | "tip" | "base" | "side"; artDensity: number; artLine: number; artDepth: number; artFade: number }
 
 /** the nail's real outline, in half-widths, for the painter */
 export function frameOf(s: NailShape): ArtFrame {
@@ -18,7 +18,9 @@ export function frameOf(s: NailShape): ArtFrame {
   return { L: s.T / hw, bed: s.bed.bed / hw, tip, cut, hw: (y) => s.halfWidth(y * hw) / hw };
 }
 export const shapeKey = (s: NailShape) => `${s.bed.name}|${s.shape.toFixed(2)}|${s.free.toFixed(2)}`;
-const paintKey = (c: ArtPaint, s: NailShape, seed: number) => [c.art, c.color, c.artColor, c.artColor2, c.artSize.toFixed(2), Math.round(c.artRotate), c.artPlace, c.artDensity.toFixed(2), seed, shapeKey(s)].join("|");
+const paintKey = (c: ArtPaint, s: NailShape, seed: number) => [c.art, c.color, c.artColor, c.artColor2, c.artColor3, c.artSize.toFixed(2), Math.round(c.artRotate), c.artPlace, c.artDensity.toFixed(2), c.artLine.toFixed(2), c.artDepth.toFixed(2), c.artFade.toFixed(2), seed, shapeKey(s)].join("|");
+/** the painter's parameters for a coat */
+export const paramsOf = (c: ArtPaint, seed: number) => ({ c1: c.artColor, c2: c.artColor2, c3: c.artColor3, base: c.color, size: c.artSize, rotate: c.artRotate, place: c.artPlace, density: c.artDensity, line: c.artLine, depth: c.artDepth, fade: c.artFade, seed });
 
 interface Entry { map: THREE.CanvasTexture; mat: THREE.DataTexture; refs: number }
 const cache = new Map<string, Entry>(), KEEP = 30;
@@ -31,7 +33,7 @@ export function acquireArt(c: ArtPaint, s: NailShape, seed: number): { key: stri
   const key = paintKey(c, s, seed); let e = cache.get(key);
   if (e) { cache.delete(key); cache.set(key, e); }
   else {
-    const out = paint(d.draw, frameOf(s), { c1: c.artColor, c2: c.artColor2, base: c.color, size: c.artSize, rotate: c.artRotate, place: c.artPlace, density: c.artDensity, seed });
+    const out = paint(d.draw, frameOf(s), paramsOf(c, seed));
     const map = new THREE.CanvasTexture(out.col); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.DataTexture(out.mat, out.w, out.h, THREE.RGBAFormat); mat.wrapS = mat.wrapT = THREE.ClampToEdgeWrapping; mat.magFilter = THREE.LinearFilter; mat.minFilter = THREE.LinearMipmapLinearFilter; mat.generateMipmaps = true; mat.needsUpdate = true;
     e = { map, mat, refs: 0 }; cache.set(key, e); trim();

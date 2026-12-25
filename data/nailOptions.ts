@@ -25,10 +25,11 @@ export const LEGACY_ART: Record<string, string> = { french: "french-classic", om
 export const ART_PLACES = ["center", "tip", "base", "side"] as const;
 export type ArtPlace = (typeof ART_PLACES)[number];
 /** Per-nail art settings. Every design shows only the controls it uses (see `controls` in the catalog). */
-export interface ArtSettings { artColor2: string; artSize: number; artRotate: number; artPlace: ArtPlace; artDensity: number; glitter: number; metal: number; decoSize: number }
-export const ART_DEFAULTS: ArtSettings = { artColor2: "#C9A063", artSize: 1, artRotate: 0, artPlace: "center", artDensity: 0.6, glitter: 0.7, metal: 0.85, decoSize: 1 };
+/** artColor3 is a third paint (a line, glitter or metal colour, named per design); artLine is line thickness, artDepth French tip depth, artFade gradient intensity */
+export interface ArtSettings { artColor2: string; artColor3: string; artSize: number; artRotate: number; artPlace: ArtPlace; artDensity: number; glitter: number; metal: number; decoSize: number; artLine: number; artDepth: number; artFade: number }
+export const ART_DEFAULTS: ArtSettings = { artColor2: "#C9A063", artColor3: "#FFFFFF", artSize: 1, artRotate: 0, artPlace: "center", artDensity: 0.6, glitter: 0.7, metal: 0.85, decoSize: 1, artLine: 1, artDepth: 1, artFade: 0.7 };
 /** allowed ranges, shared by the sliders and the server's validation */
-export const ART_RANGE = { artSize: [0.6, 1.6], artRotate: [-180, 180], artDensity: [0.15, 1], glitter: [0, 1], metal: [0, 1], decoSize: [0.6, 1.5] } as const;
+export const ART_RANGE = { artSize: [0.6, 1.6], artRotate: [-180, 180], artDensity: [0.15, 1], glitter: [0, 1], metal: [0, 1], decoSize: [0.6, 1.5], artLine: [0.5, 2], artDepth: [0.5, 1.6], artFade: [0, 1] } as const;
 
 export const ACCESSORIES = ["none", "rhinestones", "pearls", "foil", "charms", "bow"] as const;
 export type Accessory = (typeof ACCESSORIES)[number];

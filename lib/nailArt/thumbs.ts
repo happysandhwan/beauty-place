@@ -45,7 +45,7 @@ function flat(id: string) {
   const s = thumbShape(), hw = s.hw, L = s.T / hw, k = Math.min((THUMB_H * 0.86) / L, (THUMB_W * 0.86) / 2), ox = THUMB_W / 2, oy = THUMB_H / 2 + (L * k) / 2;
   const P = new Path2D(); for (let i = 0; i <= 40; i++) { const u = Math.sin((-1 + i / 20) * Math.PI * 0.5), y = s.yTip(u); P[i ? "lineTo" : "moveTo"](ox + ((u * s.halfWidth(y)) / hw) * k, oy - (y / hw) * k); } for (let i = 40; i >= 0; i--) { const u = Math.sin((-1 + i / 20) * Math.PI * 0.5), y = s.yCuticle(u); P.lineTo(ox + ((u * s.halfWidth(y)) / hw) * k, oy - (y / hw) * k); } P.closePath();
   g.save(); g.clip(P); g.fillStyle = n.color; g.fillRect(0, 0, THUMB_W, THUMB_H);
-  if (d?.draw) { const art = paint(d.draw, { L, bed: s.bed.bed / hw, hw: (y) => s.halfWidth(y * hw) / hw, ...outline(s) }, { c1: n.artColor, c2: n.artColor2, base: n.color, size: n.artSize, rotate: n.artRotate, place: n.artPlace, density: n.artDensity, seed: 2 }); g.drawImage(art.col, ox - k, oy - (art.h / 96) * k, 2 * k, (art.h / 96) * k); }
+  if (d?.draw) { const art = paint(d.draw, { L, bed: s.bed.bed / hw, hw: (y) => s.halfWidth(y * hw) / hw, ...outline(s) }, { c1: n.artColor, c2: n.artColor2, c3: n.artColor3, base: n.color, size: n.artSize, rotate: n.artRotate, place: n.artPlace, density: n.artDensity, line: n.artLine, depth: n.artDepth, fade: n.artFade, seed: 2 }); g.drawImage(art.col, ox - k, oy - (art.h / 96) * k, 2 * k, (art.h / 96) * k); }
   const sh = g.createLinearGradient(ox - k, 0, ox + k, 0); sh.addColorStop(0, "rgba(0,0,0,.18)"); sh.addColorStop(0.35, "rgba(255,255,255,.28)"); sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,.14)"); g.fillStyle = sh; g.fillRect(0, 0, THUMB_W, THUMB_H); g.restore();
   return c;
 }
