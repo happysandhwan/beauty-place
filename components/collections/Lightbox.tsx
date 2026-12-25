@@ -30,7 +30,7 @@ export function Lightbox({ list, index, onIndex, onTry }: { list: Collection[]; 
             <AnimatePresence initial={false} mode="popLayout">
               <motion.div key={c.id} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35} onDragEnd={(_, i) => { if (i.offset.x < -70) step(1); else if (i.offset.x > 70) step(-1); }}
                 initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: [0.22, 0.8, 0.2, 1] }} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing">
-                <Image src={c.image} alt={`${c.name} manicure`} fill priority sizes="(max-width:1024px) 100vw, 70vw" className="pointer-events-none select-none object-contain p-4 pt-16 lg:p-10" />
+                <Image src={c.image} alt={`${c.name} manicure`} fill loading="eager" sizes="(max-width:1024px) 100vw, 70vw" className="pointer-events-none select-none object-contain p-4 pt-16 lg:p-10" />
               </motion.div>
             </AnimatePresence>
             <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3 lg:bottom-8">

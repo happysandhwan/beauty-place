@@ -26,7 +26,7 @@ function Plate({ c, i, aspect, sizes, onOpen, onTry, priority = false, reveal = 
     <figure className="group relative">
       <div data-reveal={reveal ? "mask" : undefined} className={`relative overflow-hidden rounded-[2px] ${aspect}`} style={{ background: c.backdrop }}>
         <button onClick={onOpen} data-cursor="View" aria-label={`View ${c.name} full screen`} className="absolute inset-0 block">
-          <Image src={c.image} alt={`${c.name} manicure`} fill priority={priority} sizes={sizes} className="object-cover transition-transform duration-[1.6s] ease-silk group-hover:scale-[1.06]" />
+          <Image src={c.image} alt={`${c.name} manicure`} fill preload={priority} fetchPriority={priority ? "high" : undefined} sizes={sizes} className="object-cover transition-transform duration-[1.6s] ease-silk group-hover:scale-[1.06]" />
         </button>
         {/* hover veil (pointer devices) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-4 bg-gradient-to-t from-ink/80 via-ink/35 to-transparent p-5 pt-24 text-ivory opacity-0 transition-all duration-700 ease-silk group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:hover)]:block">

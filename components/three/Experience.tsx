@@ -56,7 +56,7 @@ export default function Experience() {
   const live = on && visible;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-700" style={{ maskImage: mobile && path === "/" ? "linear-gradient(to bottom,#000 60%,rgba(0,0,0,.12) 84%,transparent)" : path.startsWith("/studio") && !mobile ? "linear-gradient(to bottom,#000 70%,transparent 87%)" : undefined, opacity: live && ready ? 1 : 0, visibility: live ? "visible" : "hidden", height: "100lvh" }}>
-      <Canvas frameloop={live ? "always" : "never"} shadows={{ type: THREE.VSMShadowMap }} dpr={[1, Math.min(maxDpr, mobile ? 1.75 : 2)]} camera={{ fov: 22, near: 1, far: 220, position: [0, 0, 50] }}
+      <Canvas frameloop={live ? "always" : "never"} shadows={{ type: THREE.VSMShadowMap }} dpr={[1, Math.min(maxDpr, mobile ? 1.5 : 1.75)]} camera={{ fov: 22, near: 1, far: 220, position: [0, 0, 50] }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }} eventPrefix="client" eventSource={typeof document !== "undefined" ? document.body : undefined}
         onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 0.96; gl.domElement.addEventListener("webglcontextlost", () => useStoryStore.getState().set({ webgl: false })); }}>
         <CameraController />

@@ -75,5 +75,11 @@ Each design has a code the salon sees in WhatsApp (for example `FL-01`), its own
 Python 3.13 with `pip install bpy opencv-python-headless scipy trimesh rtree embreex`, then `bash blender/fetch_assets.sh`, set `MH_ASSETS` to `blender/assets`, and run `npm run assets`.
 Gallery images: `npm run dev`, then `python3 scripts/render_gallery.py`.
 
+## Assets and performance
+- Original high-resolution photos live in `assets-src/` (not served). `npm run optimize:assets` turns new ones into WebP in `public/` (existing outputs are kept; add `--force` to re-encode).
+- `npm run audit:assets` lists everything in `public/` by size, with budgets and unreferenced files (`-- --strict` exits 1 on a problem, for CI).
+- `npm run analyze` opens the Next.js bundle analyzer.
+- `next/image` serves AVIF, falling back to WebP. Files in `/models`, `/textures` and `/images` are cached for a week and revalidated in the background, while `/api/*` is always `no-store`.
+
 ## Credits
 Hand derived from the MakeHuman base mesh (CC0). Bodoni Moda and Manrope (SIL Open Font License).

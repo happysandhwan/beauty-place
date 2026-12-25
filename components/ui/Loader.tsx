@@ -32,8 +32,8 @@ export function Loader() {
     const start = performance.now(); let shown = 0, last = -1, raf = 0;
     const tick = (now: number) => {
       const t = (now - start) / 1000, list = Object.values(gates), frac = list.filter(Boolean).length / list.length;
-      // never faster than 1.4s (no flash), never longer than 9s (a slow model just keeps loading behind the page)
-      const all = (frac === 1 && t > 1.4) || t > 9;
+      // never faster than 1.4s (no flash), never longer than 6s (a slow model keeps loading behind the page and fades in when ready)
+      const all = (frac === 1 && t > 1.4) || t > 6;
       const target = all ? 100 : Math.min(94, frac * 66 + 28 * (1 - Math.exp(-t / 1.5)));
       shown = Math.max(shown, shown + (target - shown) * (all ? 0.085 : 0.045));
       if (shown > 99.6) shown = 100;
