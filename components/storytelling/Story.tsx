@@ -22,19 +22,18 @@ const Scene = ({ h, id, label, children }: { h: number; id?: string; label: stri
 );
 
 export function Story() {
-  const root = useRef<HTMLDivElement>(null), tall = useMedia("(max-width: 820px), (max-aspect-ratio: 1/1)"), router = useRouter(), [go, setGo] = useState(false);
+  const root = useRef<HTMLDivElement>(null), tall = useMedia("(max-width: 820px), (max-aspect-ratio: 1/1)"), router = useRouter();
   const { shape, length, art, painted, colour, ready, webgl, set } = useStoryStore();
 
   useLayoutEffect(() => {
     stage.mode = "story"; const kill = buildStory(root.current!, tall); stage.snap = true;
     return kill;
   }, [tall]);
-  // entrance: type rises, the hand swings in, light crosses the nails. The copy never waits longer than 1.2s for the model.
-  // On the first visit it also waits for the page loader to lift, so the entrance is seen rather than played behind it.
+  // entrance: the type rises by itself in CSS (.rise / .late in globals.css); the hand swings in once the model is ready,
+  // and on the first visit only after the page loader lifts, so the entrance is seen rather than played behind it
   const shown = useStoryStore((s) => s.shown);
   useEffect(() => { stage.intro = useStoryStore.getState().ready ? 0.25 : 1; }, []);
-  useEffect(() => { if (!shown) return; const t = setTimeout(() => setGo(true), 1200); return () => clearTimeout(t); }, [shown]);
-  useEffect(() => { if (!ready || !shown) return; setGo(true); const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; const t = gsap.to(stage, { intro: 0, duration: calm ? 0 : 2.4, ease: "expo.out" }); return () => { t.kill(); }; }, [ready, shown]);
+  useEffect(() => { if (!ready || !shown) return; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; const t = gsap.to(stage, { intro: 0, duration: calm ? 0 : 2.4, ease: "expo.out" }); return () => { t.kill(); }; }, [ready, shown]);
 
   const startStudio = () => { useNailStore.getState().load(SIGNATURE); router.push("/studio"); };
 
@@ -57,7 +56,7 @@ export function Story() {
   const L = HERO_LOOKS[look], depth = (k: number) => ({ transform: `translate3d(calc(var(--mx, 0) * ${k}px), calc(var(--my, 0) * ${k * 0.5}px), 0)`, transition: "transform 1.4s cubic-bezier(.22,.8,.2,1)" });
   const big = "display text-[length:var(--text-scene)]";
   return (
-    <div id="story" ref={root} className={go ? "go" : ""}>
+    <div id="story" ref={root}>
       <div id="stage-bg" className="fixed inset-0 z-0 h-lvh" style={{ background: "#F9E4E7" }} />
       <div id="hero-bg" className="fixed inset-0 z-0 h-lvh" style={{ background: HERO_LOOKS[0].tint }} />
       {!webgl && <img src={L.image} alt={`${L.name} nails`} className="fixed bottom-0 right-0 z-[1] h-[58lvh] w-full object-cover object-right md:h-lvh md:w-[62%]" />}

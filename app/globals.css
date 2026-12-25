@@ -57,9 +57,16 @@ input, textarea { font: inherit; }
 @media (max-width: 1023px) { html[data-sticky="1"] .wa-float { bottom: calc(4.9rem + env(safe-area-inset-bottom)); } }
 
 /* --- motion vocabulary -------------------------------------------------- */
-/* headline lines rise out of a mask */
-.rise { display: block; overflow: clip; overflow-clip-margin: 0.14em; padding-bottom: 0.16em; margin-bottom: -0.16em; } .rise > span { display: block; transform: translateY(112%); } .go .rise > span { transform: none; transition: transform 1.3s var(--ease-silk); } .go .rise.two > span { transition-delay: 0.14s; }
-.late { opacity: 0; } .go .late { opacity: 1; transition: opacity 1.2s 0.7s; }
+/* Hero headline lines rise out of a mask, and the copy under them fades in. Pure CSS, so the entrance plays as soon as the page
+   paints, even before JavaScript or the 3D model has loaded. It only holds while the first-visit loader covers the page
+   (html[data-loading], removed when the loader lifts), so it is seen rather than played behind it. The hidden state is also
+   transparent, so no sliver of a letter can show below the mask while it waits. */
+.rise { display: block; overflow: clip; overflow-clip-margin: 0.14em; padding-bottom: 0.16em; margin-bottom: -0.16em; }
+.rise > span { display: block; animation: rise-in 1.3s var(--ease-silk) 0.15s both; } .rise.two > span { animation-delay: 0.29s; }
+.late { animation: late-in 1.2s ease 0.85s both; }
+html[data-loading] :is(.rise > span, .late) { animation-play-state: paused; }
+@keyframes rise-in { 0% { transform: translateY(112%); opacity: 0; } 10% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes late-in { from { opacity: 0; } }
 /* [data-reveal] is switched on by components/ui/Motion.tsx as it scrolls into view */
 [data-reveal="text"] { opacity: 0; transform: translateY(1.4rem); transition: opacity 1s var(--ease-silk), transform 1.2s var(--ease-silk); transition-delay: var(--d, 0s); }
 [data-reveal="mask"] { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease-curtain); transition-delay: var(--d, 0s); }
@@ -110,7 +117,7 @@ html[data-loading] .loader, .loader.is-lift { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
-  .rise > span { transform: none; } .late { opacity: 1; } [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } [data-reveal] img { transform: none !important; }
+  .rise > span, .late { animation: none; } [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } [data-reveal] img { transform: none !important; }
   .cursor, .curtain { display: none; }
   .loader.is-lift, .loader.is-lift .loader-in { transform: none; opacity: 0; transition: opacity 0.4s !important; }
 }
