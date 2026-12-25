@@ -4,10 +4,10 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ClipboardPaste, Copy, Eraser, Heart, LayoutGrid, Redo2, RotateCcw, Search, SlidersHorizontal, Sparkles, Undo2, X } from "lucide-react";
 import { ART_PLACES, ART_RANGE, FINGERS, FINGER_LABEL, PALETTES, SHAPES, SHAPE_LABEL, colourName, type Finger, type NailDesign } from "@/data/nailOptions";
-import { ART_SETS, type ArtSet } from "@/data/artSets";
+import { type ArtSet } from "@/data/artSets";
 import { PRICING, inr } from "@/data/pricing";
-import { ART_CATEGORIES, ART_DESIGNS, COMPLEXITY, LIBRARY_TABS, controlLabel, OCCASIONS, TONES, artOf, inTab, searchArt, type ArtControl, type ArtDesign, type Tone } from "@/lib/nailArt/catalog";
-import { artPatch, setPatch, surprise } from "@/lib/nailArt/apply";
+import { ACTIVE_DESIGNS, ART_CATEGORIES, BROWSE_CATEGORIES, COMPLEXITY, LIBRARY_TABS, controlLabel, OCCASIONS, TONES, artOf, inTab, searchArt, type ArtControl, type ArtDesign, type Tone } from "@/lib/nailArt/catalog";
+import { ACTIVE_SETS, artPatch, setPatch, surprise } from "@/lib/nailArt/apply";
 import { requestThumb } from "@/lib/nailArt/thumbs";
 import { lockScroll } from "@/components/layout/SmoothScroll";
 import { useNailStore } from "@/store/nailStore";
@@ -42,6 +42,7 @@ function Card({ d, on, onPick, big = false }: { d: ArtDesign; on: boolean; onPic
         <span className={`relative block overflow-hidden rounded-2xl shadow-[inset_0_0_0_1px_rgba(33,24,27,.07)] transition-shadow duration-300 ${on ? "shadow-[inset_0_0_0_2px_var(--color-burgundy)]" : "group-hover:shadow-[inset_0_0_0_1px_rgba(89,13,36,.3)]"}`} style={{ background: "radial-gradient(90% 70% at 50% 40%, #FFFFFF 0%, #FBEFF0 60%, #F4DDE1 100%)" }}>
           <Thumb id={d.id} className="aspect-[3/4]" />
           {on && <span className="absolute bottom-1.5 left-1.5 grid size-5 place-items-center rounded-full bg-burgundy text-ivory"><Check size={12} strokeWidth={2.5} /></span>}
+          {d.tags.includes("new") && <span className="absolute left-1.5 top-1.5 rounded-full bg-burgundy px-1.5 py-px text-[0.58rem] font-semibold uppercase tracking-wide text-ivory">New</span>}
           {d.decor && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/75 px-1.5 py-px text-[0.6rem] font-semibold text-ivory">3D</span>}
         </span>
         <span className={`mt-1.5 block truncate font-semibold leading-tight ${big ? "text-[0.84rem]" : "text-[0.72rem]"}`}>{d.name}</span>
@@ -63,7 +64,7 @@ const Tabs = ({ tab, set }: { tab: string; set: (t: string) => void }) => (
 );
 const SearchBox = ({ q, set, autoFocus }: { q: string; set: (s: string) => void; autoFocus?: boolean }) => (
   <label className="flex items-center gap-2 rounded-full bg-white/60 px-3.5 shadow-[inset_0_0_0_1px_rgba(33,24,27,.08)] focus-within:shadow-[inset_0_0_0_1px_var(--color-burgundy)]">
-    <Search size={15} strokeWidth={1.75} className="shrink-0 text-mute" /><input value={q} onChange={(e) => set(e.target.value)} autoFocus={autoFocus} placeholder="Search 121 designs: rose, gold, FL-03…" aria-label="Search nail art" style={{ outline: "none" }} className="min-h-10 w-full bg-transparent text-[0.86rem] outline-none placeholder:text-mute/70" />
+    <Search size={15} strokeWidth={1.75} className="shrink-0 text-mute" /><input value={q} onChange={(e) => set(e.target.value)} autoFocus={autoFocus} placeholder={`Search ${ACTIVE_DESIGNS.length} designs: glass, cat eye, lace, MG-01…`} aria-label="Search nail art" style={{ outline: "none" }} className="min-h-10 w-full bg-transparent text-[0.86rem] outline-none placeholder:text-mute/70" />
     {q && <button onClick={() => set("")} aria-label="Clear search" className="text-mute hover:text-ink"><X size={14} /></button>}
   </label>
 );
@@ -90,7 +91,7 @@ export function ArtLibrary() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow text-mute">{ART_DESIGNS.length} designs</p>
+        <p className="eyebrow text-mute">{ACTIVE_DESIGNS.length} designs</p>
         <button onClick={surpriseMe} className="flex min-h-9 items-center gap-1.5 rounded-full bg-burgundy/8 px-3.5 text-[0.8rem] font-semibold text-burgundy transition-colors hover:bg-burgundy hover:text-ivory"><Sparkles size={14} />Surprise me</button>
       </div>
       <fieldset>
@@ -192,9 +193,9 @@ function FingerTools({ fingers, refFinger, say }: { fingers: Finger[]; refFinger
 // ---------- ready-made sets
 function SetStrip({ onPick }: { onPick: (s: ArtSet) => void }) {
   return (
-    <section aria-label="Ready-made sets"><p className="mb-2 flex items-baseline justify-between"><span className="text-[0.74rem] font-semibold text-mute">Ready-made sets</span><span className="text-[0.7rem] text-mute">{ART_SETS.length} sets · one tap</span></p>
+    <section aria-label="Ready-made sets"><p className="mb-2 flex items-baseline justify-between"><span className="text-[0.74rem] font-semibold text-mute">Ready-made sets</span><span className="text-[0.7rem] text-mute">{ACTIVE_SETS.length} sets · one tap</span></p>
       <div className="no-bar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1" data-lenis-prevent>
-        {ART_SETS.map((x) => (
+        {ACTIVE_SETS.map((x) => (
           <button key={x.id} onClick={() => onPick(x)} title={x.note} className="group w-[8.4rem] shrink-0 snap-start rounded-2xl bg-white/45 p-2 text-left shadow-[inset_0_0_0_1px_rgba(33,24,27,.07)] transition-colors hover:bg-white/80">
             <span className="flex h-[3.6rem] items-end justify-center gap-0.5 rounded-xl" style={{ background: "radial-gradient(90% 70% at 50% 40%, #FFFFFF 0%, #FBEFF0 70%, #F4DDE1 100%)" }}>
               {FINGERS.map((f, i) => <Thumb key={f} id={x.fingers[f].art} className={`w-[1.4rem] ${["h-[2.6rem]", "h-[3.1rem]", "h-[3.4rem]", "h-[3.1rem]", "h-[2.5rem]"][i]}`} />)}
@@ -211,11 +212,11 @@ function SetStrip({ onPick }: { onPick: (s: ArtSet) => void }) {
 const PRICE_FILTERS = [{ id: "any", label: "Any price" }, { id: "set", label: "Priced per set" }, { id: "99", label: `${inr(99)} a nail` }, { id: "149", label: `${inr(149)} a nail` }, { id: "249", label: `${inr(249)} a nail` }] as const;
 function ArtGallery({ initialTab, initialQ, onClose, onPick, isOn, targetLabel }: { initialTab: string; initialQ: string; onClose: () => void; onPick: (d: ArtDesign) => void; isOn: (d: ArtDesign) => boolean; targetLabel: string }) {
   const fav = useArtStore((x) => x.fav), recent = useArtStore((x) => x.recent);
-  const [tab, setTab] = useState(initialTab), [q, setQ] = useState(initialQ), [tone, setTone] = useState<Tone | "">(""), [price, setPrice] = useState("any"), [occ, setOcc] = useState(""), [shape, setShape] = useState(""), [cx, setCx] = useState("");
+  const [tab, setTab] = useState(initialTab), [q, setQ] = useState(initialQ), [tone, setTone] = useState<Tone | "">(""), [price, setPrice] = useState("any"), [occ, setOcc] = useState(""), [shape, setShape] = useState(""), [cx, setCx] = useState(""), [coll, setColl] = useState("");
   useEffect(() => { lockScroll(true); const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => { lockScroll(false); removeEventListener("keydown", k); }; }, [onClose]);
-  const list = useMemo(() => filterList(searchArt(q), tab, fav, recent).filter((d) => (!tone || d.tones.includes(tone)) && (price === "any" || (price === "set" ? PRICING.artTier[d.tier].per === "set" : PRICING.artTier[d.tier].per === "nail" && String(amount(d)) === price)) && (!occ || d.occasions.includes(occ as never)) && (!shape || d.shapes.includes(shape as never)) && (!cx || COMPLEXITY[d.tier] === cx)), [q, tab, fav, recent, tone, price, occ, shape, cx]);
+  const list = useMemo(() => filterList(searchArt(q), tab, fav, recent).filter((d) => (!tone || d.tones.includes(tone)) && (price === "any" || (price === "set" ? PRICING.artTier[d.tier].per === "set" : PRICING.artTier[d.tier].per === "nail" && String(amount(d)) === price)) && (!occ || d.occasions.includes(occ as never)) && (!coll || d.cat === coll || d.collection === coll) && (!shape || d.shapes.includes(shape as never)) && (!cx || COMPLEXITY[d.tier] === cx)), [q, tab, fav, recent, tone, price, occ, shape, cx]);
   const sel = "min-h-9 rounded-full bg-white/70 px-3 text-[0.78rem] font-semibold shadow-[inset_0_0_0_1px_rgba(33,24,27,.1)] outline-none focus:shadow-[inset_0_0_0_1px_var(--color-burgundy)]";
-  const filtered = tone || price !== "any" || occ || shape || cx;
+  const filtered = tone || price !== "any" || occ || shape || cx || coll;
   return (
     <motion.div role="dialog" aria-modal="true" aria-label="All nail art designs" data-lenis-prevent initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 z-[80] flex flex-col bg-ivory/[0.97] backdrop-blur-md">
       <div className="gutter flex items-center justify-between gap-4 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
@@ -229,11 +230,12 @@ function ArtGallery({ initialTab, initialQ, onClose, onPick, isOn, targetLabel }
           <div role="group" aria-label="Colour" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/60 px-2.5 py-1.5 shadow-[inset_0_0_0_1px_rgba(33,24,27,.08)]">
             {TONES.map((t) => <button key={t} aria-label={t} title={t[0].toUpperCase() + t.slice(1)} aria-pressed={tone === t} onClick={() => setTone(tone === t ? "" : t)} className={`size-5 shrink-0 rounded-full shadow-[inset_0_-2px_3px_rgba(0,0,0,.15),0_0_0_1px_rgba(33,24,27,.12)] ${tone === t ? "ring-2 ring-burgundy ring-offset-1 ring-offset-ivory" : ""}`} style={{ background: TONE_HEX[t] }} />)}
           </div>
+          <select aria-label="Collection" value={coll} onChange={(e) => setColl(e.target.value)} className={sel}><option value="">All collections</option>{BROWSE_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
           <select aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value)} className={sel}>{PRICE_FILTERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
           <select aria-label="Occasion" value={occ} onChange={(e) => setOcc(e.target.value)} className={sel}><option value="">Any occasion</option>{OCCASIONS.map((o) => <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)}</option>)}</select>
           <select aria-label="Nail shape" value={shape} onChange={(e) => setShape(e.target.value)} className={sel}><option value="">Any shape</option>{SHAPES.map((o) => <option key={o} value={o}>{SHAPE_LABEL[o]}</option>)}</select>
           <select aria-label="Complexity" value={cx} onChange={(e) => setCx(e.target.value)} className={sel}><option value="">Any complexity</option>{["Simple", "Detailed", "Premium"].map((o) => <option key={o}>{o}</option>)}</select>
-          {filtered && <button onClick={() => { setTone(""); setPrice("any"); setOcc(""); setShape(""); setCx(""); }} className="shrink-0 px-2 text-[0.78rem] font-semibold text-burgundy underline underline-offset-2">Clear filters</button>}
+          {filtered && <button onClick={() => { setTone(""); setPrice("any"); setOcc(""); setShape(""); setCx(""); setColl(""); }} className="shrink-0 px-2 text-[0.78rem] font-semibold text-burgundy underline underline-offset-2">Clear filters</button>}
         </div>
         <p className="text-[0.78rem] text-mute">{list.length} {list.length === 1 ? "design" : "designs"} · choosing one puts it on {targetLabel}</p>
       </div>

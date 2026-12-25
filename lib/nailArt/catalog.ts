@@ -25,6 +25,11 @@ export const ART_CATEGORIES = [
   { id: "hearts", label: "Hearts & Romance", code: "HR" }, { id: "matte", label: "Matte Luxury", code: "ML" }, { id: "swirls", label: "Swirls & Ribbons", code: "SR" },
   { id: "bridal-collection", label: "Bridal Collection", code: "BC" }, { id: "korean", label: "Korean Nail Art", code: "KR" }, { id: "premium-floral", label: "Premium Floral", code: "PF" },
   { id: "luxury-stone", label: "Luxury Stone", code: "LS" },
+  // the 2026/27 trend collections (lib/nailArt/modern.ts)
+  { id: "magnetic", label: "Cat Eye & Velvet", code: "MG" }, { id: "glass-jelly", label: "Glass & Jelly", code: "GJ" }, { id: "liquid-chrome", label: "Liquid Chrome", code: "LC" },
+  { id: "aura-nuance", label: "Aura & Nuance", code: "AN" }, { id: "lace-coquette", label: "Lace & Coquette", code: "CQ" }, { id: "modern-french", label: "Modern French", code: "MF" },
+  { id: "stripes-prep", label: "Stripes & Prep", code: "SP" }, { id: "jewellery", label: "Gems & Jewellery", code: "GM" }, { id: "japanese-3d", label: "Japanese 3D Gel", code: "J3" },
+  { id: "modern-bridal", label: "Modern Bridal", code: "NB" },
 ] as const;
 export type ArtCategory = (typeof ART_CATEGORIES)[number]["id"];
 export type ArtControl = "c1" | "c2" | "c3" | "size" | "rotate" | "place" | "density" | "glitter" | "metal" | "decoSize" | "line" | "depth" | "fade" | "finish";
@@ -54,10 +59,13 @@ export interface ArtDesign {
   labels?: Partial<Record<ArtControl, string>>;
   /** the curated collection it belongs to, if any (see lib/nailArt/curated.ts) */
   collection?: string;
+  /** retired from the customer-facing library (still resolvable, so saved orders, links and gallery looks keep working) */
+  retired?: boolean;
 }
 
 import { TAU, chrome, field, lerp3, ss, stone, tipDepth } from "./kit";
 import { CURATED_CATEGORIES, CURATED_DESIGNS, CURATED_REUSE } from "./curated";
+import { MODERN_DESIGNS } from "./modern";
 
 // ---------- the library
 type Spec = Omit<ArtDesign, "code" | "cat" | "tier" | "shapes" | "tags"> & { tier?: ArtTier; shapes?: Shape[]; tags?: string[] };
@@ -347,7 +355,29 @@ const SEASONAL = cat("seasonal", "detailed", [
 
 // the seven existing designs that also belong to a curated collection carry it as a tag (and keep their own codes)
 for (const d of [...FLORAL, ...BRIDAL, ...CHROME, ...TRENDING, ...MARBLE, ...PREMIUM]) { const c = CURATED_REUSE[d.id]; if (c && !d.tags.includes(c)) { d.tags = [...d.tags, c]; d.collection = c; } }
-export const ART_DESIGNS: ArtDesign[] = [...FRENCH, ...FLORAL, ...BRIDAL, ...CHROME, ...MINIMAL, ...TRENDING, ...MARBLE, ...GLITTER, ...ABSTRACT, ...CUTE, ...PREMIUM, ...SEASONAL, ...CURATED_DESIGNS];
+/**
+ * Designs retired from the customer-facing library in the 2026/27 refresh: basic lines and dots, cartoon motifs,
+ * dated florals and geometrics, flat glitter and near-duplicates. They stay in ART_DESIGNS so a saved order, a shared
+ * link or a gallery look that names one still renders and prices exactly as before; they are only hidden from browsing.
+ */
+export const RETIRED = new Set([
+  "french-reverse", "french-chrome", "french-glitter", "french-side", "french-rainbow", "french-floating",
+  "floral-mini-daisy", "floral-rose-garden", "floral-lavender", "floral-white-jasmine", "floral-sunflower", "floral-tulip", "floral-tropical", "floral-botanical",
+  "bridal-mehndi", "bridal-royal-red", "bridal-champagne-gold", "bridal-rose-gold",
+  "chrome-metallic-waves", "chrome-holographic", "chrome-flames",
+  "minimal-single-dot", "minimal-fine-lines", "minimal-tiny-hearts", "minimal-abstract-lines", "minimal-stars", "minimal-half-moon", "minimal-negative-space", "minimal-geometric", "minimal-micro-flowers",
+  "trend-soap", "marble-black", "marble-pink", "marble-rose-quartz", "marble-jade", "marble-ocean", "marble-galaxy", "marble-amber",
+  "glitter-full", "glitter-fade", "glitter-tips", "glitter-silver-confetti", "glitter-holographic", "glitter-star", "glitter-shimmer-lines", "glitter-sparkle-ombre",
+  "abstract-swirls", "abstract-retro-waves", "abstract-fluid", "abstract-blocks", "abstract-checkerboard", "abstract-curved-lines", "abstract-color-splash", "abstract-optical", "abstract-faces", "abstract-modern-art",
+  "cute-butterflies", "cute-cherries", "cute-strawberries", "cute-bows", "cute-smiley", "cute-clouds", "cute-teddy", "cute-candy-hearts", "cute-rainbow", "cute-fruit",
+  "p3d-gemstone-crown", "season-christmas-snow", "season-valentine", "season-new-year", "season-summer-citrus", "season-winter-frost", "season-autumn-leaves", "season-spring-blossom", "season-halloween", "season-festive-mandala",
+  "hr-heart-confetti", "hr-mini-pink-hearts", "hr-red-heart-trail", "hr-valentine-ribbon", "hr-golden-love", "kr-glass-strawberry", "sr-pastel-curves", "sr-ocean-waves", "sr-abstract-pink", "sr-black-minimal-waves", "sr-double-ribbon",
+  "pf-mini-tulips", "pf-tropical-bloom", "pf-white-daisy", "pf-lavender-garden", "pf-rose-petals", "bf-rainbow-butterfly",
+]);
+export const ART_DESIGNS: ArtDesign[] = [...MODERN_DESIGNS, ...FRENCH, ...FLORAL, ...BRIDAL, ...CHROME, ...MINIMAL, ...TRENDING, ...MARBLE, ...GLITTER, ...ABSTRACT, ...CUTE, ...PREMIUM, ...SEASONAL, ...CURATED_DESIGNS];
+for (const d of ART_DESIGNS) if (RETIRED.has(d.id)) d.retired = true;
+/** what the customer browses: everything that is not retired */
+export const ACTIVE_DESIGNS = ART_DESIGNS.filter((d) => !d.retired);
 /** the curated collections, each with its ten designs (new and existing) */
 export const COLLECTION_IDS = CURATED_CATEGORIES.map((c) => c.id);
 export const ART_BY_ID: Record<string, ArtDesign> = Object.fromEntries(ART_DESIGNS.map((d) => [d.id, d]));
@@ -355,17 +385,30 @@ export const artOf = (id: string): ArtDesign | null => ART_BY_ID[id] ?? null;
 export const isArt = (id: unknown): id is string => typeof id === "string" && (id === "none" || id in ART_BY_ID);
 /** the art colour is reported in orders only where the customer can choose it */
 export const artUses = (id: string, c: ArtControl) => !!artOf(id)?.controls.includes(c);
-/** the library tabs: special lists first, then categories */
+/** the library filters: trend and occasion lists that gather designs across collections */
 export const LIBRARY_TABS = [
-  { id: "all", label: "All" }, { id: "new", label: "New arrivals" }, { id: "trending", label: "Trending" }, { id: "luxe", label: "Premium designs" },
-  ...CURATED_CATEGORIES.map((c) => ({ id: c.id, label: c.label })),
-  { id: "bridal", label: "Bridal" }, { id: "minimal", label: "Minimal" }, { id: "french", label: "French" },
-  { id: "floral", label: "Floral" }, { id: "chrome", label: "Chrome" }, { id: "glitter", label: "Glitter" }, { id: "premium", label: "Premium 3D" },
-  { id: "marble", label: "Marble" }, { id: "abstract", label: "Abstract" }, { id: "cute", label: "Cute" }, { id: "seasonal", label: "Festive" },
-  { id: "recent", label: "Recently used" }, { id: "fav", label: "Favourites" },
+  { id: "all", label: "All" }, { id: "trending", label: "Trending now" }, { id: "new", label: "New arrivals" }, { id: "korean", label: "Korean" }, { id: "japanese", label: "Japanese" },
+  { id: "luxury", label: "Luxury" }, { id: "bridal", label: "Bridal" }, { id: "chrome", label: "Chrome" }, { id: "cateye", label: "Cat eye" }, { id: "3d", label: "3D art" },
+  { id: "party", label: "Party" }, { id: "everyday", label: "Everyday luxury" }, { id: "recent", label: "Recently selected" }, { id: "fav", label: "Favourites" },
 ] as const;
 export type LibraryTab = (typeof LIBRARY_TABS)[number]["id"];
-/** a design belongs to a tab by category or by tag (Trending and Bridal also gather designs from other categories) */
-export const inTab = (d: ArtDesign, t: string) => t === "all" || d.cat === t || d.tags.includes(t) || (t === "luxe" && (d.tier === "premium" || d.tier === "frenchLuxe" || !!d.decor));
-export const searchArt = (q: string) => { const s = q.trim().toLowerCase(); if (!s) return ART_DESIGNS; return ART_DESIGNS.filter((d) => [d.name, d.code, d.note, ART_CATEGORIES.find((c) => c.id === d.cat)!.label, ...d.tags, ...d.tones, ...d.occasions].some((v) => v.toLowerCase().includes(s))); };
+const has = (d: ArtDesign, ...t: string[]) => t.some((x) => d.tags.includes(x));
+export const inTab = (d: ArtDesign, t: string): boolean => {
+  switch (t) {
+    case "all": return true;
+    case "korean": return has(d, "korean") || d.cat === "korean" || d.cat === "glass-jelly";
+    case "japanese": return has(d, "japanese") || d.cat === "japanese-3d";
+    case "luxury": return has(d, "luxury") || d.tier === "premium" || d.tier === "frenchLuxe" || !!d.decor;
+    case "bridal": return d.occasions.includes("bridal") || ["bridal", "bridal-collection", "modern-bridal"].includes(d.cat);
+    case "chrome": return has(d, "chrome") || d.cat === "chrome" || d.cat === "liquid-chrome";
+    case "cateye": return d.fx === 3 || d.fx === 5;
+    case "3d": return has(d, "3d") || !!d.decor || d.cat === "premium" || d.cat === "japanese-3d";
+    case "party": return d.occasions.includes("party");
+    case "everyday": return has(d, "everyday") || (d.occasions.includes("everyday") && d.occasions.includes("office"));
+    default: return d.cat === t || d.collection === t || has(d, t);
+  }
+};
+/** the collections a customer can browse, in library order, each with at least one active design */
+export const BROWSE_CATEGORIES = ART_CATEGORIES.filter((c) => ACTIVE_DESIGNS.some((d) => d.cat === c.id || d.collection === c.id));
+export const searchArt = (q: string) => { const s = q.trim().toLowerCase(); if (!s) return ACTIVE_DESIGNS; return ACTIVE_DESIGNS.filter((d) => [d.name, d.code, d.note, ART_CATEGORIES.find((c) => c.id === d.cat)!.label, ...d.tags, ...d.tones, ...d.occasions].some((v) => v.toLowerCase().includes(s))); };
 export { SILVER };

@@ -27,7 +27,7 @@ type Spec = Omit<ArtDesign, "code" | "cat" | "tier" | "shapes" | "tags" | "colle
 const ALL: Shape[] = ["almond", "oval", "squoval", "square", "coffin", "stiletto", "round"];
 const col = (c: (typeof CURATED_CATEGORIES)[number]["id"], tier: ArtTier, list: Spec[]): ArtDesign[] => {
   const code = CURATED_CATEGORIES.find((x) => x.id === c)!.code;
-  return list.map((s, i) => ({ shapes: ALL, ...s, tags: ["new", ...(s.tags ?? [])], tier: s.tier ?? tier, cat: c as ArtCategory, collection: c, code: `${code}-${String(i + 1).padStart(2, "0")}` }));
+  return list.map((s, i) => ({ shapes: ALL, ...s, tags: [...(s.tags ?? [])], tier: s.tier ?? tier, cat: c as ArtCategory, collection: c, code: `${code}-${String(i + 1).padStart(2, "0")}` }));
 };
 
 // ---------- shared construction
@@ -487,3 +487,5 @@ const STONE = col("luxury-stone", "detailed", [
 
 export const CURATED_DESIGNS: ArtDesign[] = [...GLITTER_OMBRE, ...BUTTERFLY, ...LUXURY_FRENCH, ...HEARTS, ...MATTE, ...SWIRLS, ...BRIDAL, ...KOREAN, ...FLORAL, ...STONE];
 export { alpha };
+// shared construction for the other collections (lib/nailArt/modern.ts)
+export { side, fromTip, above, yAt, offset, P_curve, mirror, vLine, vBand, vStripe, tipOmbre, flow, swoop, diag };
