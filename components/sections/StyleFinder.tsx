@@ -34,7 +34,7 @@ const match = (a: Answers) => COLLECTIONS.reduce((best, c) => {
 /** Three quick choices, one recommendation, updated with every tap. */
 export function StyleFinder() {
   const [a, setA] = useState<Answers>({}), c = match(a), router = useRouter(), done = Object.keys(a).length;
-  const tryIt = () => { useNailStore.getState().load(c.design, c.skin); router.push("/studio"); };
+  const tryIt = () => { useNailStore.getState().load(c.design, c.skin, c.id); router.push("/studio"); };
   return (
     <section aria-labelledby="sf-h" className="relative z-20 bg-shell pad-y">
       <div className="gutter grid gap-12 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-24">

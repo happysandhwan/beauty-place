@@ -39,7 +39,7 @@ export function parseDesign(v: unknown): HandDesign | null {
 }
 
 /** The days a visitor can pick, with a day of slack either side for time zones. */
-function dateInWindow(iso: string) {
+export function dateInWindow(iso: string) {
   const t = Date.parse(`${iso}T00:00:00Z`); if (Number.isNaN(t)) return false;
   const day = 86_400_000, today = Math.floor(Date.now() / day) * day;
   return t >= today - day && t <= today + (SALON.bookingWindowDays + 1) * day;

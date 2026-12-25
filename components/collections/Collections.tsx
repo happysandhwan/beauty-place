@@ -14,7 +14,7 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Lightbox } from "./Lightbox";
 gsap.registerPlugin(ScrollTrigger);
 
-function useTry() { const r = useRouter(); return (c: Collection, to = "/studio") => { useNailStore.getState().load(c.design, c.skin); r.push(to); }; }
+function useTry() { const r = useRouter(); return (c: Collection, to = "/studio") => { useNailStore.getState().load(c.design, c.skin, c.id); r.push(to); }; }
 const n2 = (i: number) => String(i + 1).padStart(2, "0");
 
 /**

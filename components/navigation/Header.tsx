@@ -12,24 +12,42 @@ export const Wordmark = ({ className = "" }: { className?: string }) => <span cl
 
 /** A floating header: wordmark, a glass pill of links with a sliding marker, and one small booking button. */
 export function Header() {
-  const path = usePathname(), [open, setOpen] = useState(false), [dark, setDark] = useState(false), [hide, setHide] = useState(false), studio = path.startsWith("/studio");
+  const path = usePathname(), [open, setOpen] = useState(false), [dark, setDark] = useState(false), [hide, setHide] = useState(false), [solid, setSolid] = useState(false), studio = path.startsWith("/studio");
   useEffect(() => { setOpen(false); }, [path]);
   useEffect(() => {
-    let last = scrollY;
-    const f = () => {
-      const y = scrollY, story = document.getElementById("story"), end = story ? story.offsetTop + story.offsetHeight - 80 : 0;
+    // Smooth scrolling eases out in tiny steps, and a fixed "moved more than 4px" test flips the header on every one of them.
+    // Instead, travel is summed per direction: hide after 56px down, return after 28px up. The story is measured on resize, not per frame.
+    const story = document.getElementById("story");
+    let top = 0, height = 0, last = scrollY, travel = 0, hidden = false, raf = 0;
+    const measure = () => { if (story) { top = story.offsetTop; height = story.offsetHeight; } };
+    const update = () => {
+      raf = 0;
+      const y = Math.max(0, scrollY), dy = y - last; last = y;
+      const inStory = Boolean(story) && y < top + height - 80, bottom = y >= document.documentElement.scrollHeight - innerHeight - 2;
       // over the cherry finale of the story the type turns ivory
-      setDark(Boolean(story) && y < end && y > story!.offsetHeight * 0.865);
-      // tuck away while reading down, return on the first scroll up
-      setHide(y > 400 && y > last + 4 && !(story && y < end)); if (y < last - 4 || y < 400) setHide(false); last = y;
+      setDark(inStory && y > top + height * 0.865);
+      // past the story, the bar gets a frosted backing so page text never runs under the wordmark
+      setSolid(!inStory && y > 24);
+      if (y < 160 || inStory) { hidden = false; travel = 0; }
+      else if (!bottom && dy !== 0) {
+        if (Math.sign(dy) !== Math.sign(travel)) travel = 0;
+        travel += dy;
+        if (travel > 56) hidden = true; else if (travel < -28) hidden = false;
+      }
+      setHide(hidden);
     };
-    f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f);
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    const ro = new ResizeObserver(() => { measure(); onScroll(); });
+    measure(); update(); if (story) ro.observe(story); ro.observe(document.body);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => { removeEventListener("scroll", onScroll); ro.disconnect(); cancelAnimationFrame(raf); };
   }, [path]);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   const light = dark && !open, onCherry = dark || open;
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-50 transition-[transform,color] duration-700 ease-silk ${onCherry ? "text-ivory" : "text-ink"} ${hide && !open ? "-translate-y-full" : ""}`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div aria-hidden className={`pointer-events-none absolute inset-0 -z-10 border-b border-ink/[0.06] bg-ivory/75 backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-500 ${solid && !open ? "opacity-100" : "opacity-0"}`} />
         <div className="gutter grid h-[var(--bar)] grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
           <Link href="/" className="justify-self-start text-[1.45rem] leading-none" aria-label="Beauty Place, home"><Wordmark /></Link>
           <nav aria-label="Main" className={`glass hidden rounded-full p-1 text-[0.88rem] font-semibold lg:flex ${light ? "!bg-white/10 !shadow-none" : ""}`}>

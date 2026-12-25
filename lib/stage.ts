@@ -20,5 +20,7 @@ export const stage = {
   intro: 0, snap: true,
 };
 export type Stage = typeof stage;
+/** a fixed camera for captures: orbit angles in degrees around the target point, distance, and lens zoom */
+export interface Frame { theta: number; phi: number; dist: number; tx: number; ty: number; tz: number; zoom: number }
 /** filled in by the scene so UI can reach the renderer without prop drilling */
-export const bridge: { pick?: (x: number, y: number) => string | null; capture?: (w: number, h: number) => HTMLCanvasElement; invalidate?: () => void; tip?: THREE.Vector3; cuticle?: THREE.Vector3; camera?: THREE.Camera } = {};
+export const bridge: { pick?: (x: number, y: number) => string | null; capture?: (w: number, h: number, frame?: Frame) => HTMLCanvasElement; invalidate?: () => void; tip?: THREE.Vector3; cuticle?: THREE.Vector3; camera?: THREE.Camera } = {};

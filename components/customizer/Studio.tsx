@@ -17,6 +17,7 @@ import { downloadBlob, renderPreview } from "@/lib/preview";
 import { OptionPanel, TABS, type Tab } from "./OptionPanel";
 import { NailGlyph } from "@/components/ui/NailGlyph";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { OrderModal } from "@/components/order/OrderModal";
 
 export const VIEWS = [{ id: "front", label: "Front", theta: 0, phi: 18 }, { id: "nails", label: "Nails", theta: 0, phi: 42 }, { id: "side", label: "Side", theta: 52, phi: 20 }, { id: "thumb", label: "Thumb", theta: 40, phi: 34 }] as const;
 type View = (typeof VIEWS)[number]["id"];
@@ -57,7 +58,9 @@ export function Studio() {
 
   const download = async () => { const b = await renderPreview("image/png", 1600, 2000); if (!b) return say("The preview needs WebGL to export"); downloadBlob(b, "beauty-place-design.png"); say("Preview downloaded"); };
   // Book This Design: keep the design on this device, take a picture of it for WhatsApp, then pick a time
-  const router = useRouter(), [leaving, setLeaving] = useState(false);
+  const router = useRouter(), [leaving, setLeaving] = useState(false), [ordering, setOrdering] = useState(false);
+  // Order on WhatsApp: details, a picture of the design and the order are handled in the modal without leaving the studio
+  const order = () => { setSheet(false); setOrdering(true); };
   const book = async () => {
     if (leaving) return; setLeaving(true); s.save();
     const preview = await renderPreview("image/jpeg", 1080, 1350).catch(() => null);
@@ -86,7 +89,7 @@ export function Studio() {
     </div>
   );
   const Lines = <dl className="text-[0.9rem]">{lines.map((l) => <div key={l.id} className="flex justify-between gap-4 border-b border-ink/8 py-2"><dt>{l.label}{l.detail && <span className="text-mute"> · {l.detail.toLowerCase()}</span>}</dt><dd className="tabular-nums">{inr(l.amount)}</dd></div>)}</dl>;
-  const Total = <><p className="flex items-baseline justify-between pt-4"><span className="eyebrow text-mute">Estimated total</span><motion.span key={total} initial={{ opacity: 0.3, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="text-[2rem] font-bold tabular-nums tracking-[-0.04em] text-burgundy">{inr(total)}</motion.span></p>{PRICES_ARE_PLACEHOLDERS && <p className="mt-1 text-[0.78rem] leading-snug text-mute">Sample prices for both hands. The salon confirms the final amount.</p>}<button onClick={book} disabled={leaving} className="btn mt-4 w-full"><WhatsAppIcon size={18} />Book This Design</button><p className="mt-2 text-center text-[0.76rem] text-mute">Pick a time, then send it on WhatsApp</p></>;
+  const Total = <><p className="flex items-baseline justify-between pt-4"><span className="eyebrow text-mute">Estimated total</span><motion.span key={total} initial={{ opacity: 0.3, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="text-[2rem] font-bold tabular-nums tracking-[-0.04em] text-burgundy">{inr(total)}</motion.span></p>{PRICES_ARE_PLACEHOLDERS && <p className="mt-1 text-[0.78rem] leading-snug text-mute">Sample prices for both hands. The salon confirms the final amount.</p>}<button onClick={order} className="btn mt-4 w-full"><WhatsAppIcon size={18} />Order on WhatsApp</button><p className="mt-1 text-center text-[0.76rem] text-mute">or <button onClick={book} disabled={leaving} className="underline underline-offset-2 hover:text-burgundy">plan your visit step by step</button></p></>;
 
   return (
     <div className="relative h-svh overflow-clip">
@@ -122,12 +125,13 @@ export function Studio() {
             <i className="mx-auto mt-2 block h-1 w-9 rounded-full bg-ink/15" />
             <div className="border-b border-ink/8 px-2 pb-1 pt-1">{Fingers}</div><div className="px-3 pt-2.5">{Tabs}</div>
             <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-4"><OptionPanel tab={tab} /></div>
-            <div className="flex items-center justify-between gap-3 border-t border-ink/8 px-5 py-2.5"><button onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1.5 text-left"><span className="text-[1.45rem] font-bold tabular-nums tracking-[-0.04em] text-burgundy">{inr(total)}</span><span className="text-[0.8rem] text-mute">estimate</span><ChevronDown size={16} className="rotate-180" /></button><button onClick={book} disabled={leaving} className="btn small"><WhatsAppIcon size={16} />Book This Design</button></div>
+            <div className="flex items-center justify-between gap-3 border-t border-ink/8 px-5 py-2.5"><button onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1.5 text-left"><span className="text-[1.45rem] font-bold tabular-nums tracking-[-0.04em] text-burgundy">{inr(total)}</span><span className="text-[0.8rem] text-mute">estimate</span><ChevronDown size={16} className="rotate-180" /></button><button onClick={order} className="btn small"><WhatsAppIcon size={16} />Order on WhatsApp</button></div>
           </section>
           <AnimatePresence>{sheet && <><motion.button aria-label="Close estimate" onClick={() => setSheet(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[55] bg-wine/35 backdrop-blur-[2px]" />
             <motion.div role="dialog" aria-label="Estimate" data-lenis-prevent drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} onDragEnd={(_, i) => i.offset.y > 90 && setSheet(false)} initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "tween", duration: 0.5, ease: [0.22, 0.8, 0.2, 1] }} className="absolute inset-x-0 bottom-0 z-[60] max-h-[84svh] overflow-y-auto rounded-t-[1.75rem] bg-ivory px-5 pt-3" style={{ paddingBottom: "calc(1.4rem + env(safe-area-inset-bottom))" }}><i className="mx-auto mb-4 block h-1 w-9 rounded-full bg-ink/15" /><h2 className="mb-3 text-[2.2rem]">Your <span className="italic">estimate</span></h2>{Lines}{Total}</motion.div></>}</AnimatePresence>
         </>
       )}
+      <OrderModal open={ordering} onClose={() => setOrdering(false)} />
       <span className="sr-only" aria-live="polite">Estimated total {inr(total)}. {s.selected === "all" ? "Editing all nails" : `Editing ${FINGER_LABEL[s.selected]}, ${colourName(s.design[s.selected].color)}`}</span>
     </div>
   );

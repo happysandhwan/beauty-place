@@ -39,6 +39,18 @@ With `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set and `supabas
 ### Optional: keep a record in Supabase
 With both public Supabase values set, each request sent to WhatsApp is also stored in the `appointments` table and taken slots are greyed out. The database code has not been run against a live Supabase project yet, so make a test booking first.
 
+## Custom orders on WhatsApp (Nail Studio)
+**Order on WhatsApp** in the studio (right panel on desktop, sticky bar on mobile) opens a short form: name, WhatsApp number, preferred day and time, notes. When the customer sends it:
+1. A picture of the actual 3D design is rendered from a fixed camera angle (`renderOrderPreview` in `lib/preview.ts`), uploaded to the private `design-previews` bucket, and shared through a 30-day signed link. This happens while the form is being filled in.
+2. `POST /api/order` validates everything, prices the design again on the server (a different total from the browser is refused), creates an order reference such as `BP-7K3QH9`, and saves the order to `public.orders` with status **Pending Customer Submission**, before any WhatsApp link exists.
+3. WhatsApp opens (`wa.me`, which handles the Android and iPhone apps, WhatsApp Web and the desktop app) with the whole order written out: customer, collection, shape, length, type, colours with codes, finish, art, accessories, every finger, the itemised price, the preview link and the notes. The customer only presses Send.
+
+The message is built in `lib/order.ts` entirely from the configurator's state and `lib/estimate.ts`. Nothing is marked confirmed: the salon changes `status` by hand (Received, Confirmed, Completed, Cancelled) once the message arrives.
+
+Safeguards: one order per request (a retried, doubled or repeated send returns the same order); the design is saved on the device when the form opens; a failed upload offers **Try again** and **Download**, and the order can still go with a note to attach the picture; a failed save shows an error and opens nothing. The `orders` table has row level security with no policies, so only the server (with the service role key) can read or write it. The API returns only the order reference and the WhatsApp link, never customer details.
+
+Setup: run `supabase/schema.sql` (it adds the `orders` table and the preview bucket), then set `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `WHATSAPP_NUMBER`, and **rebuild** (Next.js reads `NEXT_PUBLIC_*` values at build time). Without the Supabase values, orders still go to WhatsApp with a reference, but they are not stored and the picture has to be attached by hand. `/api/order` has a small per-instance rate limit; add a host-level limit for `/api/order` and `/api/preview` before launch.
+
 ## How the 3D works
 - `public/models/hand.glb`: a skinned adult hand (22 bones, 61k triangles, about 525 KB).
 - `lib/nailGeometry.ts`: one function describes the nail for any shape and length. Shapes interpolate, and extensions grow from nail beds measured on the skin.

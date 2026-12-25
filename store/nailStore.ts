@@ -5,8 +5,10 @@ import { DEFAULT_DESIGN } from "@/data/nailPresets";
 interface Snapshot { design: HandDesign; skin: SkinTone }
 interface NailState extends Snapshot {
   selected: Finger | "all"; past: Snapshot[]; future: Snapshot[]; savedAt: number | null;
+  /** the gallery collection the design started from (its id), kept so an order can name it; null for a design built from scratch */
+  origin: string | null;
   select: (f: Finger | "all") => void; patch: (p: Partial<NailDesign>) => void; setSkin: (s: SkinTone) => void;
-  applyToAll: () => void; load: (d: HandDesign, skin?: SkinTone) => void; undo: () => void; redo: () => void; reset: () => void; save: () => boolean; restore: () => boolean;
+  applyToAll: () => void; load: (d: HandDesign, skin?: SkinTone, origin?: string | null) => void; undo: () => void; redo: () => void; reset: () => void; save: () => boolean; restore: () => boolean;
 }
 const KEY = "beauty-place:design";
 const snap = (s: Snapshot): Snapshot => ({ design: s.design, skin: s.skin });
@@ -19,17 +21,17 @@ export const useNailStore = create<NailState>((set, get) => {
     return { ...next, past: merge ? s.past : [...s.past.slice(-49), snap(s)], future: [] };
   });
   return {
-    design: DEFAULT_DESIGN, skin: "wheat", selected: "all", past: [], future: [], savedAt: null,
+    design: DEFAULT_DESIGN, skin: "wheat", selected: "all", past: [], future: [], savedAt: null, origin: null,
     select: (selected) => set({ selected }),
     patch: (p) => { const { design, selected } = get(); const on = selected === "all" ? FINGERS : [selected];
       commit({ design: Object.fromEntries(FINGERS.map((f) => [f, on.includes(f) ? { ...design[f], ...p } : design[f]])) as HandDesign }, Object.keys(p).join() + selected); },
     setSkin: (skin) => commit({ skin }),
     applyToAll: () => { const { design, selected } = get(); if (selected === "all") return; commit({ design: Object.fromEntries(FINGERS.map((f) => [f, { ...design[selected] }])) as HandDesign }); },
-    load: (design, skin) => { commit({ design, ...(skin ? { skin } : {}) }); set({ selected: "all" }); },
+    load: (design, skin, origin = null) => { commit({ design, ...(skin ? { skin } : {}) }); set({ selected: "all", origin }); },
     undo: () => set((s) => (s.past.length ? { ...s.past[s.past.length - 1], past: s.past.slice(0, -1), future: [snap(s), ...s.future] } : s)),
     redo: () => set((s) => (s.future.length ? { ...s.future[0], future: s.future.slice(1), past: [...s.past, snap(s)] } : s)),
-    reset: () => { commit({ design: DEFAULT_DESIGN, skin: "wheat" }); set({ selected: "all" }); },
-    save: () => { try { localStorage.setItem(KEY, JSON.stringify(snap(get()))); set({ savedAt: Date.now() }); return true; } catch { return false; } },
-    restore: () => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (!s?.design?.thumb) return false; commit(s); return true; } catch { return false; } },
+    reset: () => { commit({ design: DEFAULT_DESIGN, skin: "wheat" }); set({ selected: "all", origin: null }); },
+    save: () => { try { localStorage.setItem(KEY, JSON.stringify({ ...snap(get()), origin: get().origin })); set({ savedAt: Date.now() }); return true; } catch { return false; } },
+    restore: () => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (!s?.design?.thumb) return false; commit({ design: s.design, skin: s.skin }); set({ origin: typeof s.origin === "string" ? s.origin : null }); return true; } catch { return false; } },
   };
 });

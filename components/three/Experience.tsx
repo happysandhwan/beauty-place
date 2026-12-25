@@ -26,11 +26,14 @@ function Bridge() {
   useEffect(() => {
     const ray = new THREE.Raycaster(), v = new THREE.Vector2(); bridge.invalidate = invalidate; bridge.camera = camera;
     bridge.pick = (x, y) => { ray.setFromCamera(v.set(x, y), camera); const hit = ray.intersectObjects(["thumb", "index", "middle", "ring", "pinky"].map((f) => scene.getObjectByName(`${f}_anchor`)!).filter(Boolean), true)[0]; let o: THREE.Object3D | null = hit?.object ?? null; while (o && !o.name.endsWith("_anchor")) o = o.parent; return o ? o.name.replace("_anchor", "") : null; };
-    bridge.capture = (w, h) => {
-      const cam = camera as THREE.PerspectiveCamera, view = cam.view ? { ...cam.view } : null, asp = cam.aspect, zm = cam.zoom, size = gl.getSize(new THREE.Vector2()), dpr = gl.getPixelRatio();
-      cam.clearViewOffset(); cam.aspect = w / h; cam.zoom = location.pathname.startsWith("/studio") ? 0.74 : 1; cam.updateProjectionMatrix(); gl.setPixelRatio(1); gl.setSize(w, h, false); gl.render(scene, cam);
+    // `frame` shoots from a fixed angle (an order preview must not depend on where the customer left the camera); the camera is put back exactly
+    bridge.capture = (w, h, frame) => {
+      const cam = camera as THREE.PerspectiveCamera, view = cam.view ? { ...cam.view } : null, asp = cam.aspect, zm = cam.zoom, size = gl.getSize(new THREE.Vector2()), dpr = gl.getPixelRatio(), pos = cam.position.clone(), rot = cam.quaternion.clone();
+      cam.clearViewOffset(); cam.aspect = w / h; cam.zoom = frame ? frame.zoom : location.pathname.startsWith("/studio") ? 0.74 : 1;
+      if (frame) { const D = Math.PI / 180, th = frame.theta * D, ph = frame.phi * D; cam.position.set(frame.tx + Math.sin(th) * Math.cos(ph) * frame.dist, frame.ty + Math.sin(ph) * frame.dist, frame.tz + Math.cos(th) * Math.cos(ph) * frame.dist); cam.up.set(0, 1, 0); cam.lookAt(frame.tx, frame.ty, frame.tz); }
+      cam.updateProjectionMatrix(); gl.setPixelRatio(1); gl.setSize(w, h, false); gl.render(scene, cam);
       const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d")!.drawImage(gl.domElement, 0, 0);
-      gl.setPixelRatio(dpr); gl.setSize(size.x, size.y, false); cam.aspect = asp; cam.zoom = zm; if (view) cam.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height); cam.updateProjectionMatrix(); gl.render(scene, cam); return c;
+      gl.setPixelRatio(dpr); gl.setSize(size.x, size.y, false); cam.position.copy(pos); cam.quaternion.copy(rot); cam.aspect = asp; cam.zoom = zm; if (view) cam.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height); cam.updateProjectionMatrix(); gl.render(scene, cam); return c;
     };
     if (process.env.NODE_ENV !== "production" || location.search.includes("lab")) (window as unknown as Record<string, unknown>).__bp = { stage, bridge, story: useStoryStore, nails: useNailStore, collections: COLLECTIONS, gl, scene, camera };
     const id = requestAnimationFrame(() => requestAnimationFrame(() => useStoryStore.getState().set({ ready: true }))); return () => cancelAnimationFrame(id);

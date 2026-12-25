@@ -20,3 +20,23 @@ grant execute on function public.booked_slots(date) to anon;
 -- service role key and shares 30-day signed links. Images contain only the rendered hand, never customer details.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('design-previews', 'design-previews', false, 2500000, array['image/jpeg']) on conflict (id) do nothing;
+
+-- Custom nail orders sent from the studio on WhatsApp (app/api/order). Written only by the site's server with the service
+-- role key: row level security is on and there are deliberately no policies, so no browser key can read or write orders.
+-- An order starts as 'Pending Customer Submission' (WhatsApp was opened with the message, which the customer still has to send);
+-- the salon moves it on by hand once the message arrives.
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  order_ref text not null unique check (order_ref ~ '^BP-[A-Z0-9]{6}$'),
+  request_id uuid not null unique,
+  status text not null default 'Pending Customer Submission'
+    check (status in ('Pending Customer Submission', 'Received', 'Confirmed', 'Completed', 'Cancelled')),
+  customer_name text not null check (char_length(customer_name) between 2 and 80),
+  whatsapp_number text not null check (whatsapp_number ~ '^\+?[0-9]{10,13}$'),
+  preferred_date date not null, preferred_time time not null,
+  notes text check (char_length(notes) <= 600),
+  customization jsonb not null, pricing jsonb not null, estimate_inr integer not null check (estimate_inr >= 0),
+  preview_url text, preview_path text
+);
+create index if not exists orders_created on public.orders (created_at desc);
+alter table public.orders enable row level security;
