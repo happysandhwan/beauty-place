@@ -19,7 +19,7 @@ export function MeasureLine() {
   }, []);
   const length = useStoryStore((s) => s.length), mm = Math.round(LENGTH_CM[LENGTHS[length]] * 10);
   return (
-    <div data-measure aria-hidden className="pointer-events-none fixed inset-0 z-20 text-burgundy">
+    <div data-measure aria-hidden className="pointer-events-none fixed inset-0 z-20 text-champagne">
       <div ref={g} className="absolute left-0 top-0 h-0 origin-left border-t border-current"><i className="absolute -top-[7px] left-0 h-[13px] border-l border-current" /><i className="absolute -top-[7px] right-0 h-[13px] border-l border-current" /><span className="absolute left-1/2 top-3 -translate-x-1/2 rotate-90 whitespace-nowrap pl-10 text-[0.86rem] font-semibold tabular-nums">+{mm} mm</span></div>
     </div>
   );

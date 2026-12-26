@@ -36,30 +36,31 @@ export function StyleFinder() {
   const [a, setA] = useState<Answers>({}), c = match(a), router = useRouter(), done = Object.keys(a).length;
   const tryIt = () => { useNailStore.getState().load(c.design, c.skin, c.id); router.push("/studio"); };
   return (
-    <section aria-labelledby="sf-h" className="relative z-20 bg-shell pad-y">
-      <div className="gutter grid gap-12 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-24">
+    <section aria-labelledby="sf-h" className="grain relative z-20 overflow-hidden bg-burgundy pad-y text-cream">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(55% 60% at 80% 35%, rgba(163,20,47,.55), transparent 70%), radial-gradient(40% 50% at 0% 100%, rgba(19,3,10,.55), transparent 70%)" }} />
+      <div className="gutter relative grid gap-12 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-24">
         <div>
-          <p data-reveal="text" className="eyebrow mb-5 text-burgundy">Style finder · {done}/3</p>
-          <h2 id="sf-h" data-reveal="text" className="text-[length:var(--text-title)] text-burgundy">Find your<br /><span className="italic">signature.</span></h2>
+          <p data-reveal="text" className="mb-5 flex items-center gap-3 text-[0.74rem] font-semibold uppercase tracking-[0.2em] text-champagne"><i className="h-px w-8 bg-champagne/60" />Style finder · {done}/3</p>
+          <h2 id="sf-h" data-reveal="text" className="text-[length:var(--text-title)]">Find your<br /><span className="italic text-champagne">signature.</span></h2>
           <div className="mt-12 space-y-9">
             {Q.map((q, k) => (
               <fieldset key={q.id} data-reveal="text" style={{ "--d": `${k * 0.08}s` } as React.CSSProperties}>
-                <legend className="mb-3 flex items-baseline gap-3"><span className="eyebrow text-mute">0{k + 1}</span><span className="text-[1.15rem] font-bold tracking-[-0.03em]">{q.q}</span></legend>
-                <div className="flex flex-wrap gap-2">{q.a.map(([v, label]) => <button key={v} aria-pressed={a[q.id] === v} onClick={() => setA({ ...a, [q.id]: v })} className="min-h-11 rounded-full px-5 text-[0.92rem] font-semibold shadow-[inset_0_0_0_1px_rgba(89,13,36,.22)] transition-all duration-300 hover:shadow-[inset_0_0_0_1px_rgba(89,13,36,.6)] aria-pressed:bg-burgundy aria-pressed:text-ivory aria-pressed:shadow-none">{label}</button>)}</div>
+                <legend className="mb-3 flex items-baseline gap-3"><span className="eyebrow text-champagne/70">0{k + 1}</span><span className="text-[1.15rem] font-bold tracking-[-0.03em]">{q.q}</span></legend>
+                <div className="flex flex-wrap gap-2">{q.a.map(([v, label]) => <button key={v} aria-pressed={a[q.id] === v} onClick={() => setA({ ...a, [q.id]: v })} className="min-h-11 rounded-full px-5 text-[0.92rem] font-semibold shadow-[inset_0_0_0_1px_rgba(244,234,220,.28)] transition-all duration-300 hover:shadow-[inset_0_0_0_1px_rgba(244,234,220,.7)] aria-pressed:bg-champagne aria-pressed:text-night aria-pressed:shadow-none">{label}</button>)}</div>
               </fieldset>
             ))}
           </div>
         </div>
         <div className="lg:sticky lg:top-28 lg:self-start" aria-live="polite">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2px] shadow-[0_50px_90px_-50px_rgba(89,13,36,.6)]" style={{ background: c.backdrop }}>
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2px] shadow-[0_60px_100px_-50px_rgba(10,0,4,.8)]" style={{ background: c.backdrop }}>
             <AnimatePresence initial={false}><motion.div key={c.id} initial={{ clipPath: "inset(0 0 0 100%)" }} animate={{ clipPath: "inset(0 0 0 0%)" }} exit={{ opacity: 0.999 }} transition={{ duration: 1, ease: [0.76, 0, 0.24, 1] }} className="absolute inset-0"><Image src={c.image} alt={`${c.name} manicure`} fill sizes="(max-width:1024px) 92vw, 30rem" className="object-cover" /></motion.div></AnimatePresence>
-            <span className="eyebrow absolute left-4 top-4 rounded-full bg-ivory/85 px-3 py-1.5 text-burgundy backdrop-blur">{done ? "Your match" : "Our signature"}</span>
+            <span className="eyebrow absolute left-4 top-4 rounded-full bg-night/70 px-3 py-1.5 text-champagne backdrop-blur">{done ? "Your match" : "Our signature"}</span>
           </div>
           <AnimatePresence mode="wait" initial={false}><motion.div key={c.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="mt-5">
-            <p className="flex items-baseline justify-between gap-4"><span className="serif text-[2.3rem] italic leading-none text-burgundy">{c.name}</span><span className="text-[0.85rem] tabular-nums text-mute">from {inr(estimate(c.design).total)}</span></p>
-            <p className="mt-2 text-mute">{c.note}</p>
+            <p className="flex items-baseline justify-between gap-4"><span className="serif text-[2.3rem] italic leading-none text-champagne">{c.name}</span><span className="text-[0.85rem] tabular-nums text-cream/60">from {inr(estimate(c.design).total)}</span></p>
+            <p className="mt-2 text-cream/70">{c.note}</p>
           </motion.div></AnimatePresence>
-          <div className="mt-5 flex flex-wrap gap-2.5"><button onClick={tryIt} className="btn">Try it on the hand <span className="arrow" aria-hidden>↗</span></button><a href={whatsappHref({ look: c.id })} target="_blank" rel="noopener noreferrer" className="btn line text-burgundy"><WhatsAppIcon size={17} />Book this look</a></div>
+          <div className="mt-5 flex flex-wrap gap-2.5"><button onClick={tryIt} className="btn gold">Try it on the hand <span className="arrow" aria-hidden>↗</span></button><a href={whatsappHref({ look: c.id })} target="_blank" rel="noopener noreferrer" className="btn line text-cream"><WhatsAppIcon size={17} />Book this look</a></div>
         </div>
       </div>
     </section>

@@ -21,10 +21,10 @@ const n2 = (i: number) => String(i + 1).padStart(2, "0");
  * One plate of the lookbook. The photograph opens the fullscreen viewer; on devices that hover,
  * a veil rises from the bottom with the name and both actions.
  */
-function Plate({ c, i, aspect, sizes, onOpen, onTry, priority = false, reveal = true }: { c: Collection; i: number; aspect: string; sizes: string; onOpen: () => void; onTry: () => void; priority?: boolean; reveal?: boolean }) {
+function Plate({ c, i, aspect, sizes, onOpen, onTry, priority = false, reveal = true, dark = false, arch = false }: { c: Collection; i: number; aspect: string; sizes: string; onOpen: () => void; onTry: () => void; priority?: boolean; reveal?: boolean; dark?: boolean; arch?: boolean }) {
   return (
     <figure className="group relative">
-      <div data-reveal={reveal ? "mask" : undefined} className={`relative overflow-hidden rounded-[2px] ${aspect}`} style={{ background: c.backdrop }}>
+      <div data-reveal={reveal && !arch ? "mask" : undefined} className={`relative overflow-hidden ${arch ? "arch" : "rounded-[2px]"} ${aspect}`} style={{ background: c.backdrop }}>
         <button onClick={onOpen} data-cursor="View" aria-label={`View ${c.name} full screen`} className="absolute inset-0 block">
           <Image src={c.image} alt={`${c.name} manicure`} fill preload={priority} fetchPriority={priority ? "high" : undefined} sizes={sizes} className="object-cover transition-transform duration-[1.6s] ease-silk group-hover:scale-[1.06]" />
         </button>
@@ -34,11 +34,13 @@ function Plate({ c, i, aspect, sizes, onOpen, onTry, priority = false, reveal = 
           <div className="mt-4 flex flex-wrap gap-2"><button onClick={onTry} className="btn small light">Try this look</button><a href={whatsappHref({ look: c.id })} target="_blank" rel="noopener noreferrer" className="btn small glass !text-ink"><WhatsAppIcon size={15} />Book</a></div>
         </div>
       </div>
-      <figcaption className="mt-3 flex items-baseline justify-between gap-3"><span className="flex items-baseline gap-3"><span className="eyebrow text-mute">{n2(i)}</span><span className="text-[1.05rem] font-bold tracking-[-0.03em]">{c.name}</span></span><span className="text-[0.8rem] tabular-nums text-mute max-sm:hidden">from {inr(estimate(c.design).total)}</span></figcaption>
+      <figcaption className="mt-3 flex items-baseline justify-between gap-3"><span className="flex items-baseline gap-3"><span className={`eyebrow ${dark ? "text-champagne/70" : "text-mute"}`}>{n2(i)}</span><span className={dark ? "serif text-[1.45rem] italic leading-none" : "text-[1.05rem] font-bold tracking-[-0.03em]"}>{c.name}</span></span><span className={`text-[0.8rem] tabular-nums max-sm:hidden ${dark ? "text-cream/50" : "text-mute"}`}>from {inr(estimate(c.design).total)}</span></figcaption>
     </figure>
   );
 }
 
+/** how many looks the homepage strip carries (the gallery has them all) */
+const STRIP = 9;
 /** Homepage: an oversized horizontal showcase. Pinned and driven by scroll on desktop, a swipeable strip on touch. */
 export function CollectionStrip() {
   const go = useTry(), [open, setOpen] = useState<number | null>(null), section = useRef<HTMLElement>(null), track = useRef<HTMLDivElement>(null), word = useRef<HTMLSpanElement>(null);
@@ -56,21 +58,22 @@ export function CollectionStrip() {
   // widths in svh so each plate (4:5) keeps its height in step with the pinned screen
   const SIZE = ["md:w-[50svh] md:self-end", "md:w-[37svh] md:self-start md:mt-[6svh]", "md:w-[44svh] md:self-center", "md:w-[54svh] md:self-end", "md:w-[34svh] md:self-start md:mt-[9svh]", "md:w-[46svh] md:self-center"];
   return (
-    <section ref={section} aria-labelledby="col-h" className="relative z-20 overflow-hidden bg-ivory md:h-svh">
-      <span ref={word} aria-hidden className="serif pointer-events-none absolute left-[18vw] top-1/2 z-0 -translate-y-1/2 whitespace-nowrap text-[clamp(10rem,30vw,32rem)] italic leading-none text-shell max-md:hidden">the lookbook</span>
+    <section ref={section} aria-labelledby="col-h" className="grain relative z-20 overflow-hidden bg-night text-cream md:h-svh">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(50% 70% at 30% 60%, rgba(163,20,47,.18), transparent 70%)" }} />
+      <span ref={word} aria-hidden className="serif outline-text pointer-events-none absolute left-[18vw] top-1/2 z-0 -translate-y-1/2 whitespace-nowrap text-[clamp(10rem,30vw,32rem)] italic leading-none max-md:hidden">now trending</span>
       <div ref={track} className="no-bar relative z-10 flex h-full items-stretch gap-6 overflow-x-auto px-[var(--gutter)] py-[clamp(4.5rem,9vw,6rem)] max-md:snap-x max-md:snap-mandatory max-md:scroll-px-[var(--gutter)] md:gap-[4vw] md:overflow-visible md:pb-[6svh] md:pt-[calc(var(--bar)+3svh)]">
         <div className="flex w-[78vw] shrink-0 flex-col justify-end max-md:snap-start sm:w-[24rem] md:w-[30vw] md:max-w-[30rem]">
-          <p className="eyebrow mb-5 text-burgundy">The lookbook · {COLLECTIONS.length} looks</p>
-          <h2 id="col-h" className="text-[length:var(--text-title)] text-burgundy">Wear the<br /><span className="italic">collection.</span></h2>
-          <p className="mt-6 max-w-[22rem] text-[length:var(--text-lede)] leading-snug">Photographed in the studio. Try any of them on the 3D hand, or send it to us as it is.</p>
-          <Link href="/gallery" className="link mt-4 self-start">Open the full gallery</Link>
+          <p className="mb-5 flex items-center gap-3 text-[0.74rem] font-semibold uppercase tracking-[0.2em] text-champagne"><i className="h-px w-8 bg-champagne/60" />The lookbook · {COLLECTIONS.length} looks</p>
+          <h2 id="col-h" className="text-[length:var(--text-title)]">Now<br /><span className="italic text-champagne">trending.</span></h2>
+          <p className="mt-6 max-w-[22rem] text-[length:var(--text-lede)] leading-snug text-cream/75">Photographed in the studio. Try any of them on the 3D hand, or send it to us as it is.</p>
+          <Link href="/gallery" className="link mt-4 self-start text-champagne">Open the full gallery</Link>
         </div>
-        {COLLECTIONS.map((c, i) => (
+        {COLLECTIONS.slice(0, STRIP).map((c, i) => (
           <div key={c.id} className={`flex w-[74vw] shrink-0 flex-col max-md:snap-start sm:w-[22rem] ${SIZE[i % SIZE.length]}`}>
-            <Plate c={c} i={i} aspect="aspect-[4/5] w-full" sizes="(max-width: 900px) 76vw, 32vw" reveal={false} onOpen={() => setOpen(i)} onTry={() => go(c)} />
+            <Plate c={c} i={i} dark arch={i % 3 === 1} aspect="aspect-[4/5] w-full" sizes="(max-width: 900px) 76vw, 32vw" reveal={false} onOpen={() => setOpen(i)} onTry={() => go(c)} />
           </div>
         ))}
-        <div className="flex w-[60vw] shrink-0 flex-col items-start justify-center max-md:snap-start md:w-[24vw]"><p className="serif text-[clamp(2.2rem,3.6vw,3.6rem)] italic leading-[1.02] text-burgundy">Or start from a blank canvas.</p><Link href="/studio" className="btn mt-6">Open the studio <span className="arrow" aria-hidden>↗</span></Link></div>
+        <div className="flex w-[60vw] shrink-0 flex-col items-start justify-center max-md:snap-start md:w-[24vw]"><p className="serif text-[clamp(2.2rem,3.6vw,3.6rem)] italic leading-[1.02] text-champagne">Or start from a blank canvas.</p><Link href="/studio" className="btn gold mt-6">Open the studio <span className="arrow" aria-hidden>↗</span></Link></div>
       </div>
       <Lightbox list={COLLECTIONS} index={open} onIndex={setOpen} onTry={(c) => go(c)} />
     </section>

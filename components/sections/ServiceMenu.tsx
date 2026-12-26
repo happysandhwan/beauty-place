@@ -7,10 +7,10 @@ import { Plus } from "lucide-react";
 import { SERVICES } from "@/data/services";
 import { inr } from "@/data/pricing";
 import { useBookingStore } from "@/store/bookingStore";
-export function ServiceMenu({ limit, heading = true }: { limit?: number; heading?: boolean }) {
+export function ServiceMenu({ limit, heading = true, cream = false }: { limit?: number; heading?: boolean; cream?: boolean }) {
   const [open, setOpen] = useState<string | null>(SERVICES[0].id), list = limit ? SERVICES.slice(0, limit) : SERVICES, active = SERVICES.find((s) => s.id === open) ?? SERVICES[0];
   return (
-    <section aria-label="Services" className="relative z-20 bg-ivory pad-y"><div className="gutter grid gap-10 lg:grid-cols-[1fr_minmax(0,24rem)] lg:gap-24">
+    <section aria-label="Services" className={`relative z-20 pad-y ${cream ? "bg-cream" : "bg-ivory"}`}><div className="gutter grid gap-10 lg:grid-cols-[1fr_minmax(0,24rem)] lg:gap-24">
       <div>{heading && <><p data-reveal="text" className="eyebrow mb-5 text-burgundy">Services · sample prices</p><h2 data-reveal="text" className="mb-12 text-[length:var(--text-title)] text-burgundy">Made by<br /><span className="italic">hand.</span></h2></>}
         <ul className="border-t border-ink/15">{list.map((s, i) => { const on = open === s.id; return (
           <li key={s.id} className="border-b border-ink/15"><h3 className="tracking-normal"><button aria-expanded={on} aria-controls={`s-${s.id}`} onClick={() => setOpen(on ? null : s.id)} className="group flex w-full items-center gap-4 py-5 text-left md:py-6"><span className="eyebrow w-7 shrink-0 self-center text-mute">0{i + 1}</span><span className={`flex-1 text-[clamp(1.75rem,3.3vw,3.1rem)] leading-none tracking-[-0.02em] transition-[font-style] ${on ? "italic text-burgundy" : ""}`}>{s.name}</span><span className="font-sans text-[1rem] tabular-nums max-sm:hidden">{s.price ? `${inr(s.price)}${s.unit ? ` ${s.unit}` : ""}` : "On consultation"}</span><Plus strokeWidth={1.2} className={`shrink-0 transition-transform duration-500 ease-silk ${on ? "rotate-45" : ""}`} /></button></h3>

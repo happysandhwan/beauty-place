@@ -3,6 +3,8 @@
   /* Beauty Place: powder and ivory light, cherry for weight, espresso for type, silver for shine */
   --color-ivory: #faf7f2; --color-shell: #f9e4e7; --color-blush: #e8b8c0; --color-rose: #c27c8a; --color-burgundy: #590d24; --color-wine: #3a0817;
   --color-ink: #21181b; --color-mute: #76656a; --color-silver: #c9c9cc; --color-gold: #c4a47c;
+  /* the homepage's night palette: maroon-black ground, ruby for heat, champagne gold for linework, cream for the invitation pages */
+  --color-night: #13030a; --color-maroon: #24060f; --color-ruby: #a3142f; --color-champagne: #d9be92; --color-cream: #f4eadc;
   /* two families only: Manrope carries the weight, Instrument Serif italic carries the feeling */
   --font-display: var(--manrope), "Helvetica Neue", Arial, sans-serif; --font-serif: var(--instrument), "Times New Roman", serif; --font-sans: var(--manrope), "Helvetica Neue", Arial, system-ui, sans-serif;
   --text-hero: clamp(3.6rem, 11.2vw, 13.5rem); --text-scene: clamp(2.7rem, 6.6vw, 7.4rem); --text-title: clamp(2.5rem, 5.6vw, 6rem); --text-lede: clamp(1.05rem, 1.2vw, 1.25rem);
@@ -42,6 +44,9 @@ button { cursor: pointer; } button:disabled { cursor: default; }
 .btn.light { --c: var(--color-ivory); --t: var(--color-burgundy); } .btn.light::before { background: var(--color-shell); }
 .btn.line { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; } .btn.line::before { background: color-mix(in srgb, currentColor 9%, transparent); }
 .btn.glass { --t: var(--color-ink); background: color-mix(in srgb, var(--color-ivory) 62%, transparent); backdrop-filter: blur(14px) saturate(1.2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 10%, transparent); } .btn.glass::before { background: var(--color-ivory); }
+/* homepage buttons: champagne gold on the night ground (hover lightens to cream), ruby for the second voice */
+.btn.gold { --c: var(--color-champagne); --t: var(--color-night); } .btn.gold::before { background: var(--color-cream); }
+.btn.ruby { --c: var(--color-ruby); --t: var(--color-cream); }
 .btn.small { min-height: 2.6rem; padding: 0.45rem 1.15rem; font-size: 0.88rem; }
 .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.85em) / 100% 1px no-repeat; transition: background-size 0.5s var(--ease-silk); }
 .link:hover { background-size: 35% 1px; background-position-x: 100%; }
@@ -55,6 +60,19 @@ input, textarea { font: inherit; }
 /* floating WhatsApp button: clear of the home indicator, and lifted above the mobile booking bar while it shows */
 .wa-float { bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem)); }
 @media (max-width: 1023px) { html[data-sticky="1"] .wa-float { bottom: calc(4.9rem + env(safe-area-inset-bottom)); } }
+
+/* --- homepage motifs ----------------------------------------------------- */
+/* the jharokha: a pointed Mughal arch used as a picture frame (the clipPath lives in components/home/Motifs.tsx) */
+.arch { -webkit-clip-path: url(#bp-arch); clip-path: url(#bp-arch); }
+/* gold mehendi linework draws itself in when it scrolls into view ([data-reveal="draw"], paths carry pathLength="1") */
+[data-reveal="draw"] :is(path, line, circle) { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.6s var(--ease-silk); transition-delay: var(--d, 0s); }
+html:not([data-loading]) .is-in[data-reveal="draw"] :is(path, line, circle) { stroke-dashoffset: 0; }
+/* a slow, endless drift for images inside arches */
+@keyframes drift { from { transform: scale(1.08) translate3d(0, 1.5%, 0); } to { transform: scale(1.16) translate3d(0, -1.5%, 0); } }
+/* film grain over the night sections: a tiny inline noise tile, so no request and no layout cost */
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* outlined display type for the giant background words */
+.outline-text { color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--color-champagne) 34%, transparent); }
 
 /* --- motion vocabulary -------------------------------------------------- */
 /* Hero headline lines rise out of a mask, and the copy under them fades in. Pure CSS, so the entrance plays as soon as the page
@@ -118,6 +136,7 @@ html[data-loading] .loader, .loader.is-lift { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .rise > span, .late { animation: none; } [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } [data-reveal] img { transform: none !important; }
+  [data-reveal="draw"] :is(path, line, circle) { stroke-dashoffset: 0 !important; }
   .cursor, .curtain { display: none; }
   .loader.is-lift, .loader.is-lift .loader-in { transform: none; opacity: 0; transition: opacity 0.4s !important; }
 }
