@@ -17,10 +17,11 @@ import { StudioLighting } from "./StudioLighting";
 import { CameraController } from "./CameraController";
 import { PolishBottle } from "./PolishBottle";
 import { ArtThumbs } from "./ArtThumbs";
+import { Silk } from "./Silk";
 
 function Backdrop() {
   const m = useRef<THREE.ShadowMaterial>(null!);
-  useFrame(() => { m.current.opacity = stage.light.shadow; });
+  useFrame(() => { m.current.opacity = stage.light.shadow; m.current.visible = !(stage.mode === "story" && stage.story.silk > 0.01); });
   return <mesh position={[0, 0, -15]} receiveShadow renderOrder={-1}><planeGeometry args={[160, 160]} /><shadowMaterial ref={m} color="#3a0817" transparent depthWrite={false} /></mesh>;
 }
 function Bridge() {
@@ -61,7 +62,7 @@ export default function Experience() {
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }} eventPrefix="client" eventSource={typeof document !== "undefined" ? document.body : undefined}
         onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 0.96; gl.domElement.addEventListener("webglcontextlost", () => useStoryStore.getState().set({ webgl: false })); }}>
         <CameraController />
-        <Suspense fallback={null}><StudioLighting mobile={mobile} /><HandModel /><PolishBottle home={mobile ? [-1.6, -3.4, 6] : [8.4, 1.8, 0]} /><Bridge />{path.startsWith("/studio") && <ArtThumbs />}</Suspense>
+        <Suspense fallback={null}><StudioLighting mobile={mobile} /><HandModel /><PolishBottle home={mobile ? [-1.6, -3.4, 6] : [8.4, 1.8, 0]} /><Bridge />{path === "/" && <Silk mobile={mobile} />}{path.startsWith("/studio") && <ArtThumbs />}</Suspense>
         <Backdrop /><PerformanceMonitor onDecline={() => setMaxDpr((d) => Math.max(1, d - 0.35))} />
       </Canvas>
     </div>

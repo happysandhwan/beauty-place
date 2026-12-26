@@ -105,11 +105,11 @@ html:not([data-loading]) .is-in[data-reveal] { opacity: 1; transform: none; clip
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 1.5deg)); } }
 
 /* first-visit loader (components/ui/Loader.tsx): a nail takes its first coat, the colour blooms, the sheet lifts */
-.loader { display: none; position: fixed; inset: 0; z-index: 99; overflow: hidden; color: var(--color-burgundy); animation: loader-safety 0s 14s forwards; }
-.loader-in { position: absolute; inset: 0; background: var(--color-shell); }
+.loader { display: none; position: fixed; inset: 0; z-index: 99; overflow: hidden; color: var(--color-cream); animation: loader-safety 0s 14s forwards; }
+.loader-in { position: absolute; inset: 0; background: radial-gradient(50% 45% at 50% 46%, #3a0a17, transparent 75%), var(--color-night); }
 html[data-loading] .loader, .loader.is-lift { display: block; }
 .loader-top { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: clamp(1.1rem, 3vw, 2.2rem) clamp(1.1rem, 3.6vw, 3.25rem); }
-.loader-nail { position: absolute; left: 50%; top: 46%; height: min(42svh, 21rem); aspect-ratio: 120 / 202; translate: -50% -50%; filter: drop-shadow(0 30px 40px rgb(89 13 36 / 0.16)); transition: scale 0.9s var(--ease-curtain); }
+.loader-nail { position: absolute; left: 50%; top: 46%; height: min(42svh, 21rem); aspect-ratio: 120 / 202; translate: -50% -50%; filter: drop-shadow(0 30px 50px rgb(181 18 53 / 0.28)); transition: scale 0.9s var(--ease-curtain); }
 .loader-wave { animation: loader-wave 1.6s linear infinite; }
 .loader-shine { opacity: 0; }
 .loader.is-full .loader-shine { animation: loader-shine 0.75s var(--ease-silk) forwards; }
@@ -117,15 +117,15 @@ html[data-loading] .loader, .loader.is-lift { display: block; }
 .loader-count { font-size: clamp(4.5rem, 15vw, 13rem); line-height: 0.8; font-variant-numeric: tabular-nums; }
 .loader-step { display: inline-block; animation: loader-step 0.6s var(--ease-silk) both; }
 .loader-bloom { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.loader-dot { position: absolute; left: var(--bx, 50%); top: var(--by, 50%); width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%; background: var(--color-burgundy); transform: scale(0); will-change: transform; }
+.loader-dot { position: absolute; left: var(--bx, 50%); top: var(--by, 50%); width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%; background: var(--color-ruby); transform: scale(0); will-change: transform; }
 .loader-bloom > span { position: relative; }
 .loader-bloom > span { opacity: 0; translate: 0 0.4em; transition: opacity 0.6s 0.25s, translate 0.9s 0.2s var(--ease-silk); }
-.loader.is-bloom .loader-dot, .loader.is-lift .loader-dot { transform: scale(var(--bs, 120)); transition: transform 0.95s var(--ease-curtain); }
+.loader.is-bloom .loader-dot, .loader.is-lift .loader-dot { transform: scale(var(--bs, 120)); transition: transform 0.75s var(--ease-curtain); }
 .loader.is-bloom .loader-bloom > span, .loader.is-lift .loader-bloom > span { opacity: 1; translate: 0 0; }
 .loader.is-bloom .loader-nail { scale: 1.08; }
 /* the lift reads as a wipe: the sheet slides up while its contents slide down by the same amount */
-.loader.is-lift { transform: translateY(-100%); transition: transform 1s var(--ease-curtain); pointer-events: none; }
-.loader.is-lift .loader-in { transform: translateY(100%); transition: transform 1s var(--ease-curtain); }
+.loader.is-lift { transform: translateY(-100%); transition: transform 0.85s var(--ease-curtain); pointer-events: none; }
+.loader.is-lift .loader-in { transform: translateY(100%); transition: transform 0.85s var(--ease-curtain); }
 /* by the lift the bloom covers the screen: drop the nail (a clipped, animated SVG) so the sliding sheet stays cheap to composite */
 @media (prefers-reduced-motion: no-preference) { .loader.is-lift :is(.loader-nail, .loader-top, .loader-foot) { visibility: hidden; } }
 @keyframes loader-wave { to { transform: translateX(-60px); } }

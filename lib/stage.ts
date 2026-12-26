@@ -13,11 +13,14 @@ export const stage = {
   /** pose weights: rest is implied by whatever is left over */
   pose: { fan: 1, drape: 0, close: 0 },
   light: { env: 1, key: 2.2, rot: 0, shadow: 0.22 },
-  story: { shape: 0, free: 0.12, polish: 0, art: 0, shapePick: 0, lengthPick: 0 },
+  /** ext: extension tips bonding (0..1); jewel: accessories floating in and settling (0..1); mine: the hand becomes the visitor's own design (0..1); silk: the bridal drape (0..1) */
+  story: { shape: 0, polish: 0, art: 0, shapePick: 0, ext: 0, jewel: 0, mine: 0, silk: 0 },
+  /** a newly picked shade washing over the previous one */
+  wash: { from: "palette", t: 1 },
   bottle: { show: 0, open: 0 },
-  /** homepage hero: crossfade from look `from` to look `to` (t 0..1); `w` fades the whole look out as the story begins */
-  hero: { from: 0, to: 0, t: 1, w: 1 },
   intro: 0, snap: true,
+  /** prefers-reduced-motion: scroll still drives the story, but nothing moves on its own (idle breathing, drifting jewels, rippling silk, cursor parallax) */
+  calm: typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
 };
 export type Stage = typeof stage;
 /** a fixed camera for captures: orbit angles in degrees around the target point, distance, and lens zoom */

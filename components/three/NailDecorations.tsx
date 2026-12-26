@@ -3,6 +3,7 @@ import { forwardRef, useImperativeHandle, useMemo } from "react";
 import * as THREE from "three";
 import type { Accessory, ArtPlace } from "@/data/nailOptions";
 import type { NailShape } from "@/lib/nailGeometry";
+import { stage } from "@/lib/stage";
 
 /* geometry and materials are shared by every nail */
 let kit: ReturnType<typeof makeKit> | null = null;
@@ -97,12 +98,15 @@ export interface DecorHandle {
   place: (s: NailShape, moved: boolean) => void;
   /** art pieces only: their colour, size and placement */
   style: (c1: string, size: number, at: ArtPlace | null) => void;
+  /** homepage jewels: pieces `appear` floating around the hand, then `settle` onto the nail one after another (1, 1 = at rest) */
+  fly: (appear: number, settle: number) => void;
 }
-const n = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion();
+const n = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), off = new THREE.Vector3();
+const hash = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 /** The 3D pieces on one nail. Used by every nail on the hand (one for accessories, one for art) and by the art thumbnails. */
 export class Decor implements DecorHandle {
   root = new THREE.Group(); private sets: Record<string, THREE.Group> = {}; private amount: Record<string, number> = {}; private fresh = false;
-  private own: Record<"tint" | "chrome" | "crystal", THREE.MeshPhysicalMaterial>; private size = 1; private at: ArtPlace | null = null;
+  private own: Record<"tint" | "chrome" | "crystal", THREE.MeshPhysicalMaterial>; private size = 1; private at: ArtPlace | null = null; private flyA = 1; private flyS = 1; private flying = false;
   constructor(private layouts: Record<string, Layout>, private seed: number) {
     kit ??= makeKit(); const M = THREE.MeshPhysicalMaterial;
     this.own = { tint: new M({ color: "#F1C9CB", roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.3, sheenColor: new THREE.Color("#ffffff") }), chrome: new M({ color: "#D7DADF", metalness: 1, roughness: 0.1, envMapIntensity: 2 }), crystal: new M({ color: "#F06A8A", metalness: 0.55, roughness: 0.03, flatShading: true, clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.5, envMapIntensity: 2.6 }) };
@@ -121,8 +125,10 @@ export class Decor implements DecorHandle {
     if (this.size !== size || this.at !== at) this.fresh = true; this.size = size; this.at = at;
     this.own.tint.color.set(c1); this.own.chrome.color.set(c1); this.own.crystal.color.set(c1);
   }
+  fly(appear: number, settle: number) { this.flyA = appear; this.flyS = settle; }
   place(s: NailShape, moved: boolean) {
-    const unit = s.hw / 0.46;
+    const unit = s.hw / 0.46, flying = this.flyS < 0.999, now = stage.calm ? 0 : performance.now() / 1000;
+    if (this.flying && !flying) this.fresh = true; this.flying = flying;
     for (const k in this.sets) {
       const g = this.sets[k], amt = this.amount[k] ?? 0; g.visible = amt > 0.001; if (!g.visible) continue;
       const L = this.layouts[k], N = g.children.length, at = L.anchor === "abs" ? null : this.at ?? L.anchor, sz = L.anchor === "abs" ? 1 : this.size;
@@ -136,7 +142,16 @@ export class Decor implements DecorHandle {
         if (at === null && L.anchor === "abs") { x = h.userData.x * s.hw; y = h.userData.y * unit; }
         else { y = Math.min(Math.max(0.1 * unit, (ay + h.userData.y * sz) * unit), s.yTip(0) - 0.1 * unit); x = Math.max(-0.86, Math.min(0.86, ax + h.userData.x * sz)) * s.halfWidth(y); }
         const z = s.z(x, y); s.normal(x, y, n);
-        h.position.set(x, y, z).addScaledVector(n, 0.002 + (1 - f) * 0.35); if (moved || this.fresh || f < 1) h.quaternion.copy(q.setFromUnitVectors(zAxis, n));
+        h.position.set(x, y, z).addScaledVector(n, 0.002 + (1 - f) * 0.35); if (moved || this.fresh || f < 1 || flying) h.quaternion.copy(q.setFromUnitVectors(zAxis, n));
+        if (flying) {
+          // drifting in the air in front of and above the finger (never behind it), then gliding down to the exact resting spot
+          const st = Math.min(1, Math.max(0, this.flyS * 1.3 - (i / Math.max(1, N)) * 0.3)), e = st * st * (3 - 2 * st), r1 = hash(this.seed, i), r2 = hash(i, this.seed + 3), r3 = hash(this.seed + i, 9);
+          const bob = Math.sin(now * 0.9 + i * 1.7 + this.seed) * 0.22, sway = Math.sin(now * 0.45 + i) * 0.5;
+          off.set((r1 - 0.5) * 4.2 + sway, 2.2 + r2 * 3.4 + bob, 0).addScaledVector(n, 1.8 + r3 * 2.6).multiplyScalar((1 - e) * (1 - e));
+          h.position.add(off);
+          eu.set(now * 0.5 + i, now * 0.35 + r2 * 6, r1 * 6); h.quaternion.slerp(qt.setFromEuler(eu), (1 - e) * (1 - e));
+          h.scale.setScalar(Math.max(0.0001, this.flyA * (1 + 1.4 * (1 - e)) * unit * sz));
+        }
       });
     }
     this.fresh = false;

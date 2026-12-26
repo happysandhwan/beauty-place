@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { stage } from "@/lib/stage";
-import { PAINT_ORDER } from "@/lib/storyNails";
+import { PAINT_ORDER, PALETTE, SHADES } from "@/lib/storyNails";
 import { useStoryStore } from "@/store/storyStore";
 import type { NailShape } from "@/lib/nailGeometry";
 
@@ -22,8 +22,8 @@ export function PolishBottle({ home }: { home: [number, number, number] }) {
     const hair = new THREE.LatheGeometry([[0, -1.25], [0.05, -1.24], [0.11, -1.12], [0.135, -0.8], [0.11, -0.35], [0.085, 0], [0, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 20).scale(1.25, 1, 0.55);
     return { lacquer, glass, gold, cap, capGeo, hair, outer: new RoundedBoxGeometry(2.7, 3.3, 2.7, 8, 0.55), inner: new RoundedBoxGeometry(2.2, 2.65, 2.2, 6, 0.42) };
   }, []);
-  const colour = useStoryStore((s) => s.colour); m.lacquer.color.set(colour);
-  useFrame(() => {
+  const colour = useStoryStore((s) => s.colour), want = useMemo(() => new THREE.Color(), []);
+  useFrame((_, dt) => {
     const { show, open } = stage.bottle, w = wand.current; root.current.visible = show > 0.002; if (!root.current.visible) return;
     const s = ease(show); root.current.position.set(home[0], home[1] - (1 - s) * 16, home[2]); root.current.rotation.set(0.12, -0.5 + s * 0.9, 0.06 * (1 - s));
     root.current.updateMatrixWorld();
@@ -31,6 +31,8 @@ export function PolishBottle({ home }: { home: [number, number, number] }) {
     a.set(0, 2.02, 0).applyMatrix4(root.current.matrixWorld); root.current.getWorldQuaternion(qa);
     if (!nails.current.length) nails.current = NAMES.map((n) => scene.getObjectByName(n) as THREE.Mesh).filter(Boolean);
     const p = Math.min(4.999, Math.max(0, stage.story.polish)), i = PAINT_ORDER.indexOf(Math.floor(p)), t = p - Math.floor(p);
+    // the lacquer in the bottle and on the brush is the shade going onto the nail being painted
+    m.lacquer.color.lerp(want.set(colour === PALETTE ? SHADES[i].hex : colour), stage.snap ? 1 : 1 - Math.exp(-8 * Math.min(dt, 0.05)));
     const at = (i: number, t: number, out: THREE.Vector3) => { const nail = nails.current[i], sh = nail.userData.shape as NailShape; const y = THREE.MathUtils.lerp(0.12, sh.T - 0.05, cl(t)); return out.set(0, y, sh.z(0, y) + 0.05).applyMatrix4(nail.matrixWorld); };
     if (nails.current.length === 5) {
       at(i, t, tip); const nx = PAINT_ORDER.indexOf(Math.min(4, Math.floor(p) + 1)); if (t > 0.9 && p < 4.9) { const h = (t - 0.9) / 0.1; tip.lerp(at(nx, 0, v), ease(h)); tip.z += Math.sin(h * Math.PI) * 1.2; }

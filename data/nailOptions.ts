@@ -47,7 +47,8 @@ export const PALETTES: { name: string; colours: { name: string; hex: string }[] 
   { name: "Signature", colours: [...COLOURS] },
   { name: "Festive", colours: [
     { name: "Sindoor", hex: "#C1241C" }, { name: "Marigold", hex: "#DE8A17" }, { name: "Rani Pink", hex: "#C2185B" },
-    { name: "Peacock", hex: "#0E5A66" }, { name: "Emerald", hex: "#0F5A3C" }, { name: "Antique Gold", hex: "#B58B4A" } ] },
+    { name: "Peacock", hex: "#0E5A66" }, { name: "Emerald", hex: "#0F5A3C" }, { name: "Antique Gold", hex: "#B58B4A" },
+    { name: "Wine Red", hex: "#5E0B1E" }, { name: "Champagne Nude", hex: "#E2C2A6" } ] },
   { name: "Quiet", colours: [
     { name: "Oat", hex: "#DCC9B6" }, { name: "Rosewood", hex: "#9A5B58" }, { name: "Dusk Mauve", hex: "#9C7F8C" },
     { name: "Sage", hex: "#A3AE98" }, { name: "Mist Blue", hex: "#A9BBC9" }, { name: "Espresso", hex: "#2F201C" } ] },

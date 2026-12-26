@@ -106,7 +106,7 @@ export function HandModel() {
     for (const a of ["rx", "ry", "rz"] as const) c[a] += (stage.hand[a] - c[a]) * k;
     root.current.rotation.set(c.rx * D, c.ry * D, c.rz * D);
     // a breath of life, well under a degree
-    const t = clock.elapsedTime, calm = stage.snap ? 0 : 1;
+    const t = clock.elapsedTime, calm = stage.snap || stage.calm ? 0 : 1;
     let n = 0;
     for (const b in rest) {
       let f = 0, s = 0, w = 0;
